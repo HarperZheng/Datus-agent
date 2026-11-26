@@ -25,6 +25,9 @@ os.environ["NUMEXPR_NUM_THREADS"] = "1"
 logger = get_logger(__name__)
 
 EMBEDDING_DEVICE_TYPE = ""
+# Directory of locally provisioned fastembed models (agent.yml storage.fastembed_local_model_dir).
+# Empty string means unset: fall back to normal Hugging Face cache resolution.
+FASTEMBED_LOCAL_MODEL_DIR = ""
 
 
 def _clean_exception_message(error: BaseException | str) -> str:
@@ -274,10 +277,11 @@ def init_embedding_models(
     default_openai_config: "ModelConfig",
 ) -> dict[str, EmbeddingModel]:
     # ensure model just load once
-    global EMBEDDING_DEVICE_TYPE
+    global EMBEDDING_DEVICE_TYPE, FASTEMBED_LOCAL_MODEL_DIR
     EMBEDDING_DEVICE_TYPE = str(storage_config.get("embedding_device_type", ""))
     if not EMBEDDING_DEVICE_TYPE:
         EMBEDDING_DEVICE_TYPE = get_device()
+    FASTEMBED_LOCAL_MODEL_DIR = str(storage_config.get("fastembed_local_model_dir", ""))
     models = {}
     storage_models = {}
     for name, config in storage_config.items():
@@ -352,3 +356,8 @@ def get_metric_embedding_model() -> EmbeddingModel:
 
 def get_embedding_device() -> str:
     return EMBEDDING_DEVICE_TYPE
+
+
+def get_fastembed_local_model_dir() -> str:
+    """Return the locally provisioned fastembed models directory from agent.yml, may be empty."""
+    return FASTEMBED_LOCAL_MODEL_DIR

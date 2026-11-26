@@ -177,3 +177,85 @@ def test_concurrent_model_failure_wakes_waiters_and_allows_retry(
     assert "injected concurrent allocation failure" in str(errors[0])
     monkeypatch.setattr(fastembed_embeddings, "TextEmbedding", original)
     assert wrappers[0].embedding_model is wrappers[1].embedding_model
+
+
+# ---------------------------------------------------------------------------
+# Locally provisioned model dir (agent.yml storage.fastembed_local_model_dir)
+# ---------------------------------------------------------------------------
+
+
+def test_local_model_dir_skips_snapshot_check_and_sets_specific_model_path(monkeypatch, tmp_path):
+    """When the model dir is provisioned locally, HF cache checks are skipped
+    and fastembed receives the plain directory via ``specific_model_path``."""
+    model_dir = tmp_path / "models" / "qdrant--all-MiniLM-L6-v2-onnx"
+    model_dir.mkdir(parents=True)
+    monkeypatch.setattr(fastembed_embeddings, "get_fastembed_local_model_dir", lambda: str(tmp_path / "models"))
+
+    snapshot_calls = []
+    monkeypatch.setattr(
+        fastembed_embeddings, "check_snapshot", lambda name, cache_dir: snapshot_calls.append((name, cache_dir))
+    )
+    created = []
+    monkeypatch.setattr(
+        fastembed_embeddings,
+        "TextEmbedding",
+        lambda **kwargs: created.append(kwargs) or SimpleNamespace(),
+    )
+    monkeypatch.setattr(fastembed_embeddings, "_resolve_repo_id", lambda _name: "qdrant/all-MiniLM-L6-v2-onnx")
+    # Simulate an offline machine: any HF access must fail the test.
+    import huggingface_hub
+
+    monkeypatch.setattr(
+        huggingface_hub, "snapshot_download", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("HF access"))
+    )
+
+    key = fastembed_embeddings._ModelKey("all-MiniLM-L6-v2", "cpu", "/unused/cache")
+    fastembed_embeddings.FastEmbedEmbeddings._load_embedding_model(key)
+
+    assert snapshot_calls == []
+    assert len(created) == 1
+    assert created[0]["specific_model_path"] == str(model_dir)
+
+
+def test_no_local_model_dir_keeps_snapshot_check(monkeypatch):
+    """Without the env var (or without the model subdir), behavior is unchanged."""
+    key = fastembed_embeddings._ModelKey("all-MiniLM-L6-v2", "cpu", "/unused/cache")
+    monkeypatch.setattr(fastembed_embeddings, "get_fastembed_local_model_dir", lambda: "")
+    assert fastembed_embeddings._local_model_dir(key.name) is None
+
+    monkeypatch.setattr(fastembed_embeddings, "get_fastembed_local_model_dir", lambda: "/nonexistent/root")
+    assert fastembed_embeddings._local_model_dir(key.name) is None
+
+
+def test_has_local_snapshot_true_with_local_model_dir(monkeypatch, tmp_path):
+    """Diagnostics report availability without touching HF when provisioned locally."""
+    model_dir = tmp_path / "models" / "qdrant--all-MiniLM-L6-v2-onnx"
+    model_dir.mkdir(parents=True)
+    monkeypatch.setattr(fastembed_embeddings, "get_fastembed_local_model_dir", lambda: str(tmp_path / "models"))
+
+    import huggingface_hub
+
+    monkeypatch.setattr(
+        huggingface_hub, "snapshot_download", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("HF access"))
+    )
+    assert fastembed_embeddings.has_local_snapshot("all-MiniLM-L6-v2", "/unused/cache") is True
+
+
+def test_local_model_dir_falls_back_to_yaml_when_global_unset(monkeypatch, tmp_path):
+    """When the init-time global is empty (skipped embedding init), the value
+    is read directly from the loaded agent.yml via configuration_manager."""
+    model_dir = tmp_path / "models" / "qdrant--all-MiniLM-L6-v2-onnx"
+    model_dir.mkdir(parents=True)
+
+    monkeypatch.setattr(fastembed_embeddings, "get_fastembed_local_model_dir", lambda: "")
+
+    from types import SimpleNamespace as NS
+
+    fake_cm = NS(data={"storage": {"fastembed_local_model_dir": str(tmp_path / "models")}})
+    import datus.configuration.agent_config_loader as loader
+
+    monkeypatch.setattr(loader, "configuration_manager", lambda *a, **kw: fake_cm)
+
+    key = fastembed_embeddings._ModelKey("all-MiniLM-L6-v2", "cpu", "/unused/cache")
+    resolved = fastembed_embeddings._local_model_dir(key.name)
+    assert resolved == model_dir

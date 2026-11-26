@@ -372,6 +372,11 @@ agent:
     #   type: lance               # Vector DB backend: lance (default)
 
     embedding_device_type: cpu # If set to cpu, it will be specified as cpu, otherwise, it will be automatically selected based on the current machine
+    # Locally provisioned fastembed models for offline machines (no Hugging Face access).
+    # Directory whose subfolders are named <repo_id with '/' replaced by '--'> and hold the
+    # model files directly, e.g. {models_dir}/qdrant--all-MiniLM-L6-v2-onnx/model.onnx.
+    # Use an absolute path so it resolves regardless of the process working directory.
+    fastembed_local_model_dir: /data/workspaces/Datus-agent/models
     # Local model suggestions:
     # 1. if you want extreme performance, choose the small multilingual model with 384 dimensions: all-MiniLM-L6-v2 (~100M) or intfloat/multilingual-e5-small (~460M).
     # 2. if you want performance and retrieval quality, choose the 1024-dimension multilingual model: intfloat/multilingual-e5-large-instruct (~1.2G)
@@ -508,7 +513,7 @@ agent:
     # only when you want to narrow or broaden the pattern; omit the key to keep
     # the defaults. Set ``skills: ""`` to explicitly disable skill loading.
     semantic_modeling:
-      model: anthropic
+      model: glm
       max_turns: 100
 
     gen_sql_summary:

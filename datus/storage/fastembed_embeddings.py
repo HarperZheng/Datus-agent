@@ -4,6 +4,7 @@
 from collections import OrderedDict
 from concurrent.futures import Future
 from dataclasses import dataclass
+from pathlib import Path
 from threading import Lock
 from typing import Any, List, Optional, Union
 from weakref import WeakValueDictionary
@@ -16,7 +17,7 @@ from huggingface_hub.errors import LocalEntryNotFoundError
 from pydantic import BaseModel, Field
 
 from datus.storage.embedding_diagnostics import format_fastembed_download_error, resolve_fastembed_cache_dir
-from datus.storage.embedding_models import get_embedding_device
+from datus.storage.embedding_models import get_embedding_device, get_fastembed_local_model_dir
 from datus.utils.exceptions import DatusException, ErrorCode
 from datus.utils.loggings import get_logger
 
@@ -182,7 +183,9 @@ class FastEmbedEmbeddings(BaseModel, EmbeddingFunction):
 
     @staticmethod
     def _load_embedding_model(key: _ModelKey) -> TextEmbeddingBase:
-        check_snapshot(key.name, key.cache_dir)
+        local_model_dir = _local_model_dir(key.name)
+        if local_model_dir is None:
+            check_snapshot(key.name, key.cache_dir)
 
         model_kwargs: dict[str, Any] = {
             "model_name": key.name,
@@ -190,6 +193,8 @@ class FastEmbedEmbeddings(BaseModel, EmbeddingFunction):
             "threads": 1,
             "local_files_only": True,
         }
+        if local_model_dir is not None:
+            model_kwargs["specific_model_path"] = str(local_model_dir)
         if key.device == "cuda":
             model_kwargs["cuda"] = True
 
@@ -224,7 +229,13 @@ def check_snapshot(model_name: str, cache_dir: str) -> None:
 
     When ``local_files_only`` is True we only verify cached files exist.
     Otherwise a download will be attempted if the cache is missing.
+
+    Skipped entirely when the model is provisioned via ``storage.fastembed_local_model_dir``.
     """
+    if _local_model_dir(model_name) is not None:
+        logger.debug(f"Using locally provisioned fastembed model for '{model_name}'; skipping HF cache check")
+        return
+
     repo_id = _resolve_repo_id(model_name)
     if not repo_id:
         logger.warning(
@@ -258,6 +269,9 @@ def check_snapshot(model_name: str, cache_dir: str) -> None:
 
 def has_local_snapshot(model_name: str, cache_dir: str) -> bool:
     """Return whether the fastembed Hugging Face snapshot is cached locally."""
+    if _local_model_dir(model_name) is not None:
+        return True
+
     repo_id = _resolve_repo_id(model_name)
     if not repo_id:
         return True
@@ -269,6 +283,53 @@ def has_local_snapshot(model_name: str, cache_dir: str) -> bool:
         return True
     except LocalEntryNotFoundError:
         return False
+
+
+def _local_model_dir(model_name: str) -> Optional[Path]:
+    """Return the locally provisioned model directory for ``model_name``, if configured.
+
+    Reads ``storage.fastembed_local_model_dir`` from agent.yml: a directory of
+    offline-provisioned fastembed models for machines without Hugging Face
+    access. Each model lives in a plain subdirectory named after its Hugging
+    Face repo id with ``/`` replaced by ``--`` (e.g.
+    ``qdrant--all-MiniLM-L6-v2-onnx``), holding the model files directly
+    (``model.onnx``, ``config.json``, ``tokenizer.json``,
+    ``tokenizer_config.json``, ``special_tokens_map.json``). Relative paths are
+    resolved against the process working directory (the project root). Returns
+    None when the key is unset or the subdirectory is absent, so callers fall
+    back to normal Hugging Face cache resolution.
+    """
+    root = get_fastembed_local_model_dir()
+    if not root:
+        # ``init_embedding_models`` may be skipped when the active LLM model
+        # cannot be resolved (its failure aborts the call before the storage
+        # globals are set); read the loaded YAML directly as a fallback.
+        root = _yaml_fastembed_local_model_dir()
+    if not root:
+        return None
+    try:
+        repo_id = _resolve_repo_id(model_name)
+    except ValueError:
+        # Bare names (e.g. "all-MiniLM-L6-v2") need normalization before the
+        # Hugging Face repo id can be resolved.
+        repo_id = _resolve_repo_id(FastEmbedEmbeddings._normalize_model_name(model_name))
+    candidate = Path(root).expanduser() / repo_id.replace("/", "--")
+    return candidate if candidate.is_dir() else None
+
+
+def _yaml_fastembed_local_model_dir() -> str:
+    """Read ``storage.fastembed_local_model_dir`` straight from the loaded agent.yml.
+
+    Empty string when the config manager is unavailable or the key is unset.
+    """
+    try:
+        from datus.configuration.agent_config_loader import configuration_manager
+
+        storage = configuration_manager().data.get("storage") or {}
+        return str(storage.get("fastembed_local_model_dir", "") or "")
+    except Exception as exc:  # pragma: no cover - config manager always exists in practice
+        logger.debug(f"Failed to read fastembed_local_model_dir from agent.yml: {exc}")
+        return ""
 
 
 def _resolve_repo_id(model_name: str) -> Optional[str]:

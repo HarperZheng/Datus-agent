@@ -53,6 +53,10 @@ _DATETRUNC_MAP = {
 }
 
 _DATETRUNC_RE = re.compile(r"dateTrunc\s*\(\s*'(\w+)'\s*,", re.I)
+# 引擎时间轴解析兼容：23.3 的 parseDateTime 对不可解析输入（空串、守卫默认值等）
+# 抛查询级异常；OrNull 变体按同一格式严格解析，任何解析失败返回 NULL。
+# 只锚定函数调用头，不锚定参数形态或任何字面量——引擎 emitting 变化不影响命中。
+_PARSEDT_RE = re.compile(r"\bparseDateTime\s*\(", re.I)
 # SETTINGS 子句里的 session_timezone 项（含值），前置逗号一并吞掉
 _SESSION_TZ_ITEM_RE = re.compile(r"\s*,?\s*session_timezone\s*=\s*(?:'[^']*'|\"[^\"]*\"|[^\s,;()]+)", re.I)
 
@@ -64,10 +68,14 @@ def rewrite_sql(sql: str) -> str:
        为空，则把悬挂的 SETTINGS 关键字一并删掉（空 SETTINGS 会被 23.3 拒绝）
     2. dateTrunc('unit', expr) → 等价函数：dateTrunc('month', d) 与
        toStartOfMonth(d) 共用同一个右括号，只需替换函数头
+    3. parseDateTime( → parseDateTimeOrNull(（仅换函数头，参数原样保留）：
+       23.3 的 parseDateTime 对不可解析输入直接抛异常；OrNull 变体失败返回
+       NULL——格式契约不变，失败行归 NULL 组，任意守卫与参数形态均覆盖
     """
     result = _SESSION_TZ_ITEM_RE.sub("", sql, count=1)
     result = re.sub(r"\bSETTINGS\s*$", "", result, flags=re.I)
-    return _DATETRUNC_RE.sub(_replace_datetrunc, result)
+    result = _DATETRUNC_RE.sub(_replace_datetrunc, result)
+    return _PARSEDT_RE.sub("parseDateTimeOrNull(", result)
 
 
 def _replace_datetrunc(match: "re.Match[str]") -> str:
@@ -85,7 +93,11 @@ def rewrite_query_body(body: bytes) -> bytes:
         text = body.decode("utf-8")
     except UnicodeDecodeError:
         return body  # 非文本（如 FORMAT Native）不碰
-    if "session_timezone" not in text and "dateTrunc" not in text.lower():
+    # 快速路径：body 里既无 session_timezone，也没有任何本模块能改写的形态
+    # （dateTrunc 不区分大小写、parseDateTime 函数头）才跳过。注意不能拿
+    # 大小写敏感的 "dateTrunc" 字面量去匹配已 lower 的文本——那样永远匹配
+    # 不上，导致含大写 dateTrunc 的 body 被原样放行（真实事故：CH 23.3 Code 36）。
+    if "session_timezone" not in text and not (_DATETRUNC_RE.search(text) or _PARSEDT_RE.search(text)):
         return body
     return rewrite_sql(text).encode("utf-8")
 

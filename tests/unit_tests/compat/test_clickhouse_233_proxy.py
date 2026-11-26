@@ -40,7 +40,10 @@ def test_datetrunc_rewritten():
 
 
 def test_rewrite_is_idempotent():
-    sql = "SELECT dateTrunc('month', d) FROM t SETTINGS session_timezone = 'UTC'"
+    sql = (
+        "SELECT dateTrunc('month', d), parseDateTime(ifNull(d, '1970-01-01'), '%Y-%m-%d') "
+        "FROM t SETTINGS session_timezone = 'UTC'"
+    )
     assert rewrite_sql(rewrite_sql(sql)) == rewrite_sql(sql)
 
 
@@ -52,6 +55,70 @@ def test_unknown_datetrunc_unit_passthrough():
 def test_rewrite_query_body_skips_non_text():
     assert rewrite_query_body(b"\x00\x01") == b"\x00\x01"
     assert rewrite_query_body(b"") == b""
+
+
+def test_rewrite_query_body_rewrites_datetrunc_without_session_tz():
+    """Engine shape: SQL in body (uppercase unit), session_timezone only as URL param.
+
+    The gate must not require session_timezone inside the body before
+    rewriting dateTrunc -- the engine sends it as a URL query parameter, so
+    a body-level session_timezone check that skips the rewrite would let
+    raw dateTrunc('YEAR', ...) reach ClickHouse <23.5 (Code 36).
+    """
+    body = (
+        b"SELECT dateTrunc('YEAR', d) AS t, max(v) FROM tbl "
+        b"GROUP BY dateTrunc('YEAR', d) LIMIT 5 SETTINGS join_use_nulls = 1"
+    )
+    out = rewrite_query_body(body)
+    assert b"dateTrunc" not in out
+    assert out.count(b"toStartOfYear(") == 2
+    assert b"join_use_nulls = 1" in out  # untouched SETTINGS preserved
+
+
+def test_parsedatetime_null_guard_rewritten():
+    """Engine-shaped time parse: parseDateTime(ifNull(col, <sentinel>), fmt).
+
+    On CH 23.3 parseDateTime raises on unparseable inputs (empty strings,
+    the engine's sentinel default). parseDateTimeOrNull keeps the same
+    strict-format signature and returns NULL on any parse failure, so the
+    rewrite swaps only the function head -- guard, sentinel and format
+    stay verbatim.
+    """
+    body = (
+        b"SELECT dateTrunc('YEAR', if(NOT (fenterdate IS NULL), "
+        b"parseDateTime(ifNull(fenterdate, '1970-01-01'), '%Y-%m-%d'), NULL)) AS t "
+        b"FROM db.tbl GROUP BY dateTrunc('YEAR', if(NOT (fenterdate IS NULL), "
+        b"parseDateTime(ifNull(fenterdate, '1970-01-01'), '%Y-%m-%d'), NULL))"
+    )
+    out = rewrite_query_body(body)
+    assert b"parseDateTime(" not in out  # raw call form gone (OrNull form remains)
+    expected = b"parseDateTimeOrNull(ifNull(fenterdate, '1970-01-01'), '%Y-%m-%d')"
+    assert out.count(expected) == 2  # args preserved verbatim
+
+
+def test_parsedatetime_rewrites_any_sentinel_value():
+    """The guard default is engine-owned: any sentinel value (and any arg
+    shape) still matches -- the call head is anchored, not the arguments."""
+    body = b"SELECT parseDateTime(ifNull(d, '1900-01-01'), '%Y-%m-%d') FROM t"
+    out = rewrite_query_body(body)
+    assert out == b"SELECT parseDateTimeOrNull(ifNull(d, '1900-01-01'), '%Y-%m-%d') FROM t"
+
+
+def test_parsedatetime_rewritten_without_datetrunc_or_session_tz():
+    """Quick-path gate: a body with only the time-parse call (no dateTrunc,
+    no session_timezone) must still be rewritten."""
+    body = b"SELECT parseDateTime(ifNull(db.tbl.fdate, '1970-01-01'), '%Y-%m-%d') AS t FROM db.tbl LIMIT 5"
+    out = rewrite_query_body(body)
+    assert b"parseDateTimeOrNull(" in out
+    assert b"toDateTimeOrNull" not in out
+
+
+def test_bare_parsedatetime_rewritten():
+    """A bare parseDateTime (no guard) is rewritten too -- the call head is
+    the anchor, so every emitting shape of the engine is covered."""
+    body = b"SELECT parseDateTime('2026-01-01', '%Y-%m-%d') FROM t"
+    out = rewrite_query_body(body)
+    assert out == b"SELECT parseDateTimeOrNull('2026-01-01', '%Y-%m-%d') FROM t"
 
 
 def test_strip_session_timezone_param():

@@ -1,0 +1,1777 @@
+version: 0.2.0.dev0
+name: fujian_nontax
+datasets:
+- name: paybook_collection_clearing
+  source: fujian1105.fne_paybook_full_high
+  description: 数据集一·收缴清分：缴款书宽表 fne_paybook_full_high 全量（fbgtstyle 1/2/3 全取），行粒度=一条清分明细（缴款书明细×分入方及分入金额）。回答：收了多少、清分给了谁。字段全部宽表原名直通，无回填、不补空。
+  ai_context:
+    instructions: 行粒度=一条清分明细（缴款书明细×分入方及分入金额）。金额度量分三粒度、不得混加：SUM(fimamt)行级直加；SUM(famt)按(fpaycode,fid)去重；SUM(ftotalamt)按fpaycode去重（明细行重复携带）。时间锚体系：fdate缴款确认／ffilldate开票／freceiveddate收缴到账／fcleardate清分（feffdate有效期为非发生时间，不得用于时间统计）；每条指标只绑一个时间锚。fbgtstyle='1'为国库行，经三键对齐(ftreasuryno,frecrgncode,fsubcode)=(treasury_income.ftransno,frecrgncode,fsubcode)关联缴库侧事实；关联查询金额一律用本侧fimamt。数据集二(专户代收收入)是本数据集的行级子集（行键(fpaycode,fid,fcollectid)相等），无需JOIN。
+    synonyms:
+    - 收缴清分
+    - 缴款书
+    - 清分明细
+    - 执收清分
+  custom_extensions:
+  - data: '{"v":"1.14","time_dimension":"fdate"}'
+    vendor_name: DATUS
+  fields:
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftotalamt
+    name: ftotalamt
+    description: 缴款书金额/票面金额。同一fpaycode内恒定、明细行上重复；求和须按fpaycode去重。缴库宽表同名ftotalamt为黑名单列，不进数据集三。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: famt
+    name: famt
+    description: 缴款书明细金额。求和基本单位；按（fpaycode,fid）去重，同票Σfamt=ftotalamt；数据集三同名famt为缴库拆分行金额（缴库行粒度），与fimamt不得混加。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fimamt
+    name: fimamt
+    description: 清分明细金额。行级原子金额，唯一可在缴款书宽表行级直接SUM的金额；Σfimamt同一fid=famt；数据集二唯一收入度量与本字段同源同值。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaycode
+    name: fpaycode
+    description: 缴款书唯一码。一笔缴款一个码；与fpid严格1:1但取值不同；数据集二同名同义；数据集三（缴库侧）无此列。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fid
+    name: fid
+    description: 明细主键。定位明细必须（fpaycode,fid）联合；行键组成部分。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftreasuryno
+    name: ftreasuryno
+    description: 缴库凭证号（tip缴库单号）。三键对齐键之一：=数据集三ftransno；仅国库行（fbgtstyle='1'）有值，专户/代收行全空。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransno
+    name: ftransno
+    description: 划拨单号。格式#CZ…23位；与数据集三ftransno（缴库凭证号02…18位）同名不同义、值域0交集。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fcollectid
+    name: fcollectid
+    description: 汇总单单号。汇总单唯一标识；行键(fpaycode,fid,fcollectid)组成部分。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fbustype
+    name: fbustype
+    description: 业务类型。1直缴/2汇缴。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaymentchannel
+    name: fpaymentchannel
+    description: 缴款渠道。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ffundsnaturecode
+    name: ffundsnaturecode
+    description: 资金性质代码。缴款书侧，决定按哪套规则清分。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ffundsnaturename
+    name: ffundsnaturename
+    description: 资金性质名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: funits
+    name: funits
+    description: 计量单位。非执收数量。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fbgtstyle
+    name: fbgtstyle
+    description: 资金管理方式。1国库/2专户/3代收/4其他；段标识/数据集分叉字段：本数据集『一·国库』行=fbgtstyle='1'，数据集二行段=fbgtstyle
+      IN ('2','3')。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaychannel
+    name: fpaychannel
+    description: 执收缴款渠道。与数据集二、三同名同义（跨集同名字段保留）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fincomesortcode
+    name: fincomesortcode
+    description: 收入类别。仅执收侧有，清分侧场景经关联键回取。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fincomesortname
+    name: fincomesortname
+    description: 收入类别名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecfundsnaturecode
+    name: frecfundsnaturecode
+    description: 收入资金性质代码。清分后落值，fimamt非空行同步非空。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecfundsnaturename
+    name: frecfundsnaturename
+    description: 收入资金性质名称。清分后落值。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgagencode
+    name: fchgagencode
+    description: 执收单位编码。对外展示。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgagenidcode
+    name: fchgagenidcode
+    description: 执收单位识别码。内部唯一键；1个编码对应多个识别码，识别码→编码单射。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgagenname
+    name: fchgagenname
+    description: 执收单位名称。财政收入（非税）征收责任主体，负责项目管理、款项收取、资金上缴。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: faccagencode
+    name: faccagencode
+    description: 开票单位编码。对外展示。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: faccagenidcode
+    name: faccagenidcode
+    description: 开票单位识别码。内部唯一键。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: faccagenname
+    name: faccagenname
+    description: 开票单位名称。财政票据开具主体，负责票据申领、开具、保管与核销；问“谁开的票”用本组字段。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgbgtagencode
+    name: fchgbgtagencode
+    description: 缴款书的预算单位编码。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgbgtagenname
+    name: fchgbgtagenname
+    description: 缴款书预算单位名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgfindeptid
+    name: fchgfindeptid
+    description: 主管部门ID。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecagenidcode
+    name: frecagenidcode
+    description: 清分后的收款单位id。清分规则分出的收款方（收入单位/记账单位）；问“本单位收入”按此统计。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecacct
+    name: frecacct
+    description: 缴款书票面收款账号。票面收款账户族，与数据集三缴库收款账户族同名异义、不跨集直通。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecacctname
+    name: frecacctname
+    description: 缴款书票面收款账户名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecbankcode
+    name: frecbankcode
+    description: 缴款书票面收款银行编码（总行）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecbankname
+    name: frecbankname
+    description: 缴款书票面收款银行名称（总行）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaybankcode
+    name: fpaybankcode
+    description: 缴款人缴款银行编码（总行）。原代理银行。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaybankname
+    name: fpaybankname
+    description: 缴款人缴款银行名称（总行）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecaccttype
+    name: frecaccttype
+    description: 执收侧收款账户类型。6国库/2专户/4汇缴/9其他。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgrgncode
+    name: fchgrgncode
+    description: 缴款书执收区划编码。钱从哪个区划收进来；与收入区划不可等同。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgrgnid
+    name: fchgrgnid
+    description: 缴款书执收区划ID。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgrgnname
+    name: fchgrgnname
+    description: 缴款书执收区划名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecrgncode
+    name: frecrgncode
+    description: 清分后的收入区划编码。fimamt非空行同步非空；三键对齐键之一：与数据集三同名同义（分入区划）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecrgnname
+    name: frecrgnname
+    description: 清分后的收入区划名称。fimamt非空行同步非空。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fitemcode
+    name: fitemcode
+    description: 收费项目编码。与fitemname非严格1:1，分项统计以code为准。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fitemidcode
+    name: fitemidcode
+    description: 项目识别码。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fitemname
+    name: fitemname
+    description: 项目名称。与编码非严格1:1。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fsubcode
+    name: fsubcode
+    description: 收入科目编码。三键对齐键之一：与数据集三同名同义（收入科目=预算科目）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fsubid
+    name: fsubid
+    description: 收入科目Id。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fsubname
+    name: fsubname
+    description: 收入科目名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecsubcode
+    name: frecsubcode
+    description: 清分后收入科目编码。fimamt非空行同步非空。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecsubname
+    name: frecsubname
+    description: 清分后收入科目名称。fimamt非空行同步非空。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fcomcbillbatchcode
+    name: fcomcbillbatchcode
+    description: 关联电子票代码。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fcomcbillid
+    name: fcomcbillid
+    description: 关联电子票识别码。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fcomcbillno
+    name: fcomcbillno
+    description: 关联电子票号。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ffilldate
+    name: ffilldate
+    description: 缴款书开具日期。开票时点；状态快照指标的开票cohort锚。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 开票日期
+      - 开具时间
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fdate
+    name: fdate
+    description: 缴款确认日期。缴款书缴款日期；国库收入数据集经fpaydate取缴款时间，与fdate同义同值。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 缴款时间
+      - 缴款日期
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: freceiveddate
+    name: freceiveddate
+    description: 缴款到账日期（收缴口径）。到账时间（收缴口径）／记账时间（收缴口径）／缴款到账时间。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 到账时间（收缴口径）
+      - 记账时间（收缴口径）
+      - 缴款到账时间
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: feffdate
+    name: feffdate
+    description: 缴款书有效期。非发生时间，不得用于时间统计。
+    datatype: String
+    dimension:
+      is_time: true
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"is_dimension":false,"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fcleardate
+    name: fcleardate
+    description: 清分日期（可入库口径）。与fisclear、fimamt完全自洽，可作“已清分”判据；可入库口径（不承接「记账／到账／入账」问法）。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 清分时间
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fstate
+    name: fstate
+    description: 缴款书状态。1正常未缴/2已作废/3已缴款确认。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fisreceived
+    name: fisreceived
+    description: 缴款书资金是否到账。银行口径。
+    datatype: Integer
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fisclear
+    name: fisclear
+    description: 是否清分。0未清分/2清分中/1已清分。
+    datatype: Integer
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: MAX(paybook_collection_clearing.ftotalamt)
+    name: face_amt_per_book
+    description: 固化字段(D-LOD fixed)：按fpaycode去重后的单票票面金额（同一缴款书内ftotalamt恒定，每票一值）。供缴款书票面金额类指标按票去重求和，非分组维度。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(book_face_amt,
+        paybook_collection_clearing.fpaycode)"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: MAX(paybook_collection_clearing.famt)
+    name: item_amt_per_item
+    description: 固化字段(D-LOD fixed)：按(fpaycode,fid)去重后的单条明细金额（同一明细内famt恒定，每明细一值）。供缴款书明细金额类指标按明细去重求和，非分组维度。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(book_item_amt,
+        paybook_collection_clearing.fpaycode, paybook_collection_clearing.fid)"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: MAX(CASE WHEN paybook_collection_clearing.fisreceived = 1 THEN
+          paybook_collection_clearing.famt END)
+    name: item_amt_on_receipt_dedup
+    description: 固化字段(D-LOD fixed)：执收到账行段（fisreceived=1）内按(fpaycode,fid)去重的单条明细金额；无到账行的明细为NULL不参与求和。执收到账金额（全口径）的去重承载字段。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(item_amt_on_receipt,
+        paybook_collection_clearing.fpaycode, paybook_collection_clearing.fid)"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '1' THEN paybook_collection_clearing.ftotalamt
+          END)
+    name: face_amt_unpaid_dedup
+    description: 固化字段(D-LOD fixed)：正常未缴行段（fstate='1'）内按fpaycode去重的单票票面金额；无未缴行的票为NULL。缴款书应缴未缴金额的去重承载字段。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(face_amt_state1,
+        paybook_collection_clearing.fpaycode)"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '3' AND paybook_collection_clearing.fisreceived
+          <> 1 THEN paybook_collection_clearing.ftotalamt END)
+    name: face_amt_paid_unreceived_dedup
+    description: 固化字段(D-LOD fixed)：已缴款确认且资金未到账行段（fstate='3' AND fisreceived≠'1'）内按fpaycode去重的单票票面金额。缴款书已缴未到账金额的去重承载字段。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(face_amt_state3_not_received,
+        paybook_collection_clearing.fpaycode)"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: MAX(CASE WHEN paybook_collection_clearing.fisreceived = 1 AND
+          paybook_collection_clearing.fisclear <> 1 THEN paybook_collection_clearing.ftotalamt
+          END)
+    name: face_amt_received_uncleared_dedup
+    description: 固化字段(D-LOD fixed)：已到账未清分行段（fisreceived=1 AND fisclear≠'1'，含清分中'2'）内按fpaycode去重的单票票面金额。缴款书已到账未清分金额的去重承载字段。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(face_amt_received_not_cleared,
+        paybook_collection_clearing.fpaycode)"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: MAX(CASE WHEN paybook_collection_clearing.fisclear = 2 THEN paybook_collection_clearing.ftotalamt
+          END)
+    name: face_amt_clearing_dedup
+    description: 固化字段(D-LOD fixed)：清分中行段（fisclear='2'）内按fpaycode去重的单票票面金额。缴款书清分中金额的去重承载字段。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(face_amt_clearing_ing,
+        paybook_collection_clearing.fpaycode)"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '2' THEN paybook_collection_clearing.ftotalamt
+          END)
+    name: face_amt_voided_dedup
+    description: 固化字段(D-LOD fixed)：已作废行段（fstate='2'）内按fpaycode去重的单票票面金额。缴款书作废金额的去重承载字段。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(face_amt_voided,
+        paybook_collection_clearing.fpaycode)"}}'
+      vendor_name: DATUS
+- name: special_account_income
+  source: SELECT fpaycode, fid, fcollectid, ftransno, fimamt, fbgtstyle, frecfundsnaturecode,
+    frecfundsnaturename, fbustype, fpaychannel, fpaymentchannel, funits, frecagenidcode,
+    fchgagencode, fchgagenname, fchgbgtagencode, fchgbgtagenname, fchgfindeptid, frecrgncode,
+    frecrgnname, fchgrgncode, fchgrgnname, fitemcode, fitemidcode, fitemname, fsubcode,
+    fsubname, fincomesortcode, fincomesortname, ftransrecacct, ftransrecacctname,
+    ftransrecaccttype, ftransrecacctidcode, ftransrecbankcode, ftransrecbankname,
+    fdate, freceiveddate, fcleardate, ftransdate, fenterdate, fistransfer, fstats,
+    fisenter FROM fujian1105.fne_paybook_full_high WHERE fbgtstyle IN ('2','3') AND
+    fisclear = 1
+  description: 数据集二·专户代收收入：缴款书宽表 fne_paybook_full_high 行段 fbgtstyle IN ('2','3') AND
+    fisclear='1'（fisclear 物理类型 UInt32，谓词按 =1 落地），行粒度=一条清分明细（与收缴清分相同），字段全部原生、无回填。回答：专户/代收资金清分后划到哪、是否到账（收入口径即划拨口径）。
+  ai_context:
+    instructions: 行段条件 fbgtstyle IN ('2','3') AND fisclear='1' 已固化在数据集来源内，查询不必也不应再重复施加；行粒度=一条清分明细。本数据集是数据集一（收缴清分）的行级子集：同源同键，行键(fpaycode,fid,fcollectid)相等即同一物理行，跨集对齐无需JOIN。唯一收入度量=fimamt（行级直加）；famt/ftotalamt/ftransamt不进本数据集。收入主时间轴=fenterdate划拨到账（专户代收口径）；状态口径：fistransfer空串=未划转（无'0'取值）、fstats
+      1划转已发/7划转失败/9划转成功、fisenter='1'⇒fstats='9'。与数据集三（国库收入）无对齐关系：专户/代收不经缴库，ftreasuryno无值。
+    synonyms:
+    - 专户代收收入
+    - 专户收入
+    - 代收收入
+    - 专户资金收入
+    - 代收资金收入
+  custom_extensions:
+  - data: '{"source_type": "query", "time_dimension": "fenterdate", "v": "1.14"}'
+    vendor_name: DATUS
+  fields:
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fimamt
+    name: fimamt
+    description: 清分明细金额（收入金额）。行级原子金额，SUM直接加总、不需要去重；本数据集唯一收入度量（famt/ftotalamt/ftransamt不进）；与数据集一fimamt同源同值。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaycode
+    name: fpaycode
+    description: 缴款书唯一码。行键组成部分；数据集二⊂数据集一（行级子集），经行键直连数据集一同一物理行。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fid
+    name: fid
+    description: 明细主键。行键组成部分；与fpaycode联用定位明细。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fcollectid
+    name: fcollectid
+    description: 汇总单单号。行键组成部分（fpaycode,fid,fcollectid）。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransno
+    name: ftransno
+    description: 划拨单号。格式#CZ…23位；资金划出方向单据号；与数据集三ftransno（缴库凭证号02…18位）同名不同义、值域0交集，不得混用。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fbgtstyle
+    name: fbgtstyle
+    description: 资金管理方式（段标识）。行段过滤条件之一：'2'专户/'3'代收（本数据集行段=fbgtstyle IN ('2','3') AND
+      fisclear='1'）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecfundsnaturecode
+    name: frecfundsnaturecode
+    description: 收入资金性质代码。清分后落值：财政专户管理资金/社会保险基金预算资金等；分入本级专户收入按此分项。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecfundsnaturename
+    name: frecfundsnaturename
+    description: 收入资金性质名称。清分后落值。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fbustype
+    name: fbustype
+    description: 业务类型。1直缴/2汇缴。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaychannel
+    name: fpaychannel
+    description: 执收缴款渠道。与数据集一、三同名同义（跨集同名字段保留）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaymentchannel
+    name: fpaymentchannel
+    description: 缴款渠道。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: funits
+    name: funits
+    description: 计量单位。非执收数量。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecagenidcode
+    name: frecagenidcode
+    description: 收入单位（记账单位）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgagencode
+    name: fchgagencode
+    description: 执收单位编码。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgagenname
+    name: fchgagenname
+    description: 执收单位名称。财政收入（非税）征收责任主体。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgbgtagencode
+    name: fchgbgtagencode
+    description: 预算单位编码。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgbgtagenname
+    name: fchgbgtagenname
+    description: 预算单位名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgfindeptid
+    name: fchgfindeptid
+    description: 主管部门ID。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecrgncode
+    name: frecrgncode
+    description: 收入区划编码（清分后）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecrgnname
+    name: frecrgnname
+    description: 收入区划名称（清分后）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgrgncode
+    name: fchgrgncode
+    description: 执收区划编码。钱从哪个区划收进来；与收入区划不可等同。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgrgnname
+    name: fchgrgnname
+    description: 执收区划名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fitemcode
+    name: fitemcode
+    description: 收费项目编码。与fitemname非严格1:1，分项统计以code为准。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fitemidcode
+    name: fitemidcode
+    description: 项目识别码。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fitemname
+    name: fitemname
+    description: 项目名称。与编码非严格1:1。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fsubcode
+    name: fsubcode
+    description: 收入科目编码。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fsubname
+    name: fsubname
+    description: 收入科目名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fincomesortcode
+    name: fincomesortcode
+    description: 收入类别编码。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fincomesortname
+    name: fincomesortname
+    description: 收入类别名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransrecacct
+    name: ftransrecacct
+    description: 划拨收款账号。划拨收款账户组（专户/代收收款方），6字段成组使用。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransrecacctname
+    name: ftransrecacctname
+    description: 划拨收款账户名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransrecaccttype
+    name: ftransrecaccttype
+    description: 划拨收款账户类型。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransrecacctidcode
+    name: ftransrecacctidcode
+    description: 划拨收款账户识别码。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransrecbankcode
+    name: ftransrecbankcode
+    description: 划拨收款银行编码。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransrecbankname
+    name: ftransrecbankname
+    description: 划拨收款银行名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fdate
+    name: fdate
+    description: 缴款确认日期。缴款日期口径，与收缴清分数据集同名同口径；国库收入数据集经fpaydate取缴款时间，与fdate同义同值。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 缴款时间
+      - 缴款日期
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: freceiveddate
+    name: freceiveddate
+    description: 缴款到账日期（收缴口径）。收入日期·到账口径。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 到账时间（收缴口径）
+      - 记账时间（收缴口径）
+      - 缴款到账时间
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fcleardate
+    name: fcleardate
+    description: 清分日期（可入库口径）。行段已限定fisclear='1'，与fdate构成业务时间线；可入库口径（不承接「记账／到账／入账」问法）。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 清分时间
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransdate
+    name: ftransdate
+    description: 划转日期。划拨时点。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 划拨时间
+      - 划转时间
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fenterdate
+    name: fenterdate
+    description: 划拨到账日期（专户代收口径）。本行资金到账时点；收入主时间轴。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 到账时间（专户代收口径）
+      - 记账时间（专户代收口径）
+      - 划拨到账时间
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fistransfer
+    name: fistransfer
+    description: 是否划转。发起口径判据，空串=未划转（无'0'取值）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fstats
+    name: fstats
+    description: 划拨状态。1划转已发/7划转失败/9划转成功。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fisenter
+    name: fisenter
+    description: 划拨到账。fisenter='1'⇒fstats='9'。
+    datatype: String
+- name: treasury_income
+  source: fujian1105.fne_treasury_transfer_new
+  description: 数据集三·国库收入：缴库宽表 fne_treasury_transfer_new 全量，不做联表、不回填，标准数据源。行粒度=一条缴库拆分行（缴库凭证×分入区划×缴库科目的一笔独立金额）。回答：国库资金缴到哪个国库、何时划库/入库、缴库状态如何；缴库口径的国库收入统计（全时段历史月份）。
+  ai_context:
+    instructions: 行粒度=一条缴库拆分行；行键(ftransno,forder)≡(ftransno,frecrgncode,fsubcode)三键全局唯一。金额度量=famt（缴库拆分行金额，行级直加），与清分明细粒度fimamt是两种粒度的两种度量、不得混加；跨粒度核对只能经三键组级对账（组内Σfimamt(收缴清分侧)=famt）。缴库口径主时间轴=fenterdate缴库到账（空值是未到账行）；缴款时间=fpaydate（与收缴侧fdate同义同值）；划库过程时间=ftransdate。缴库侧事实（收款国库frecorg*、划库/入库日期、缴库状态fstatus/fenterstatus、预算级次fsublevel、征收机关ftaxorgcode）只在本数据集；收缴侧维度（项目、单位、资金性质、收入类别、执收单位/区划名称）本表无或为黑名单，经三键对齐(ftreasuryno,frecrgncode,fsubcode)=(ftransno,frecrgncode,fsubcode)回数据集一取，金额一律用收缴侧fimamt。红线提醒：缴库宽表ftotalamt、fdate为黑名单列不建模，缴款时间一律用fpaydate。
+    synonyms:
+    - 国库收入
+    - 缴库
+    - 缴库收入
+    - 国库资金收入
+  custom_extensions:
+  - data: '{"v":"1.14","time_dimension":"fenterdate"}'
+    vendor_name: DATUS
+  fields:
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: famt
+    name: famt
+    description: 缴库拆分行金额（收入金额·缴库口径）。行级原子金额，SUM直接加总；与fimamt（清分明细行粒度）不得混加；对齐组内可含多个项目，famt不可按项目拆分。
+    datatype: Decimal
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransno
+    name: ftransno
+    description: 缴库凭证号。行键组成部分、三键对齐键之一（02…18位）；=数据集一ftreasuryno。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: forder
+    name: forder
+    description: 凭证内行序号。行键组成部分；行键(ftransno,forder)≡(ftransno,frecrgncode,fsubcode)，三键全局唯一。
+    datatype: Integer
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fid
+    name: fid
+    description: 缴库宽表行主键。行级唯一（数据分析结论，ClickHouse无DDL唯一约束，不作键声明）。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fishandtrans
+    name: fishandtrans
+    description: 缴库模式。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftreatype
+    name: ftreatype
+    description: 缴库类型。0实时/1批量/2人工。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fsublevel
+    name: fsublevel
+    description: 预算级次代码。1中央/2省/3市/4县/5乡。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fsublevelname
+    name: fsublevelname
+    description: 预算级次名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaychannel
+    name: fpaychannel
+    description: 执收缴款渠道。与数据集一二同名同义（跨集同名字段保留）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftaxorgcode
+    name: ftaxorgcode
+    description: 征收机关代码。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftaxpayercode
+    name: ftaxpayercode
+    description: 财政主体编码。原列名“纳税人编码”（税收口径命名，实为财政主体）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftaxpayername
+    name: ftaxpayername
+    description: 财政局名称。原列名“纳税人名称”。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecrgncode
+    name: frecrgncode
+    description: 分入区划编码。三键对齐键之一；=数据集一frecrgncode（同名同义：清分后收入区划）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fchgrgncode
+    name: fchgrgncode
+    description: 执收区划编码。缴库宽表无执收区划名称列；执收区划名称经对齐键回数据集一取。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fsubcode
+    name: fsubcode
+    description: 缴库科目编码。三键对齐键之一；=数据集一fsubcode（同名同义：收入科目=预算科目）；fitem族缴库宽表无，项目维度经对齐键回数据集一取。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fsubname
+    name: fsubname
+    description: 缴库科目名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecacct
+    name: frecacct
+    description: 缴库收款账户账号。缴库收款账户组（国库收款方），10字段成组使用；与数据集一票面收款账户族同名异义、不跨集直通。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecacctname
+    name: frecacctname
+    description: 缴库收款账户名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecaccttype
+    name: frecaccttype
+    description: 缴库收款账户类型。前置报文码域，与数据集一frecaccttype的6国库/2专户/4汇缴/9不同码表。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecacctidcode
+    name: frecacctidcode
+    description: 缴库收款账户证件号。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecbankcode
+    name: frecbankcode
+    description: 缴库收款银行代码。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecbankname
+    name: frecbankname
+    description: 缴库收款银行名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecbankno
+    name: frecbankno
+    description: 缴库收款账号。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecorgcode
+    name: frecorgcode
+    description: 缴库收款国库代码。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecorgname
+    name: frecorgname
+    description: 缴库收款国库名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: frecbankopenname
+    name: frecbankopenname
+    description: 缴库收款开户行名称。国家金库××库。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fbankcode
+    name: fbankcode
+    description: 缴库付款方银行代码。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fbankname
+    name: fbankname
+    description: 缴库付款方银行名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpayacct
+    name: fpayacct
+    description: 缴库付款方账户账号。缴库付款方账户组，9字段成组使用。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpayacctname
+    name: fpayacctname
+    description: 缴库付款方账户名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpayaccttype
+    name: fpayaccttype
+    description: 缴库付款方账户类型。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpayacctidcode
+    name: fpayacctidcode
+    description: 缴库付款方账户证件号。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaybankno
+    name: fpaybankno
+    description: 缴库付款方账号。
+    datatype: String
+    custom_extensions:
+    - data: '{"v":"1.14","is_dimension":false}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaybankopenname
+    name: fpaybankopenname
+    description: 缴库付款方开户行名称。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaybankopenno
+    name: fpaybankopenno
+    description: 缴库付款方联行号。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fpaydate
+    name: fpaydate
+    description: 缴款书缴款时间。与收缴清分、专户代收数据集fdate同义同值（同为缴款书缴款日期口径）；缴库环节时间用ftransdate（划库日期）/fenterdate（缴库到账日期）。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 缴款时间
+      - 缴款日期
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: ftransdate
+    name: ftransdate
+    description: 划库日期。划库过程时间轴；收入统计锚fenterdate（缴库到账日期）。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 划库时间
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fenterdate
+    name: fenterdate
+    description: 缴库到账日期（国库口径）。缴库口径主时间轴；缴库资金到账时点（入库到账）；空值是未到账行。
+    datatype: String
+    dimension:
+      is_time: true
+    ai_context:
+      synonyms:
+      - 到账时间（国库口径）
+      - 记账时间（国库口径）
+      - 缴库到账时间
+      - 入库时间
+    custom_extensions:
+    - data: '{"v":"1.14","requires":["time"],"time":{"format":"%Y-%m-%d","storage":"string","granularity":"day"}}'
+      vendor_name: DATUS
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fstatus
+    name: fstatus
+    description: 缴库状态。'9'划库成功/'2'未完成。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fenterstatus
+    name: fenterstatus
+    description: 到账状态。与fstatus一一对应（'9'↔'1'、'2'↔'0'）。
+    datatype: String
+  - expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: fincomestatus
+    name: fincomestatus
+    description: 收入状态。0未写收入/1已写国库收入。
+    datatype: String
+description: 福建非税收缴与国库收入语义模型（fujian1105）。三数据集：收缴清分（缴款书宽表全量）、专户代收收入（缴款书宽表行段，收缴清分的行级子集）、国库收入（缴库宽表全量）；数据集一↔数据集三按三键对齐声明（D-CONFORM
+  many_to_many，仅声明不落表）。金额口径：一/二集=fimamt（清分明细粒度），三集=famt（缴库拆分行粒度），不得混加；关联查询金额一律用收缴清分侧fimamt。
+ai_context:
+  instructions: 业务时间线：缴款（收缴清分）→清分完成→去向二选一：专户/代收划拨（专户代收收入）或缴库（国库收入）。数据集二⊂数据集一为行级子集（行键(fpaycode,fid,fcollectid)相等），不建JOIN
+    relationship；数据集一↔数据集三按三键对齐(ftreasuryno,frecrgncode,fsubcode)=(ftransno,frecrgncode,fsubcode)，many_to_many，一致性边不逐行扇出，关联查询金额一律用收缴清分侧fimamt，收入时间轴可取国库侧ftransdate/fenterdate。
+  synonyms:
+  - 非税收入
+  - 非税收缴
+  - 国库收入
+  - 专户代收
+relationships:
+- name: paybook_treasury_alignment
+  from: paybook_collection_clearing
+  to: treasury_income
+  from_columns:
+  - ftreasuryno
+  - frecrgncode
+  - fsubcode
+  to_columns:
+  - ftransno
+  - frecrgncode
+  - fsubcode
+  ai_context:
+    instructions: 三键对齐关系（00·规则4 / 04·关系总览）：收缴清分中 fbgtstyle='1' 的国库行（ftreasuryno 有值）与国库收入按
+      (ftreasuryno,frecrgncode,fsubcode)=(ftransno,frecrgncode,fsubcode) 对齐。基数分两级：组级一对一——一个收缴清分三键组对应一个国库收入三键组；行级多对一——组内N行清分明细对1条缴库行，组内
+      Σfimamt=famt（跨粒度对账恒等式）。仅声明、不落表、不逐行扇出：两侧各自聚合后按配对列合并对账。关联查询时金额度量一律使用收缴清分侧 fimamt（行级原子金额，SUM直加），不使用缴库侧
+      famt；缴库侧事实（缴库日期、入库到账日期、缴库状态、收款国库、预算级次、征收机关）只在国库收入侧，收缴侧维度（项目、单位、资金性质、收入类别）只在收缴清分侧；收入时间轴可取国库收入侧
+      ftransdate（划库日期）/fenterdate（缴库到账日期）。数据集二（专户代收收入）与数据集三无对齐关系：专户/代收不经缴库，ftreasuryno
+      全空。
+    synonyms:
+    - 三键对齐
+    - 缴库对齐
+    - 国库行对齐
+  custom_extensions:
+  - data: '{"v":"1.14","requires":["cardinality"],"cardinality":"many_to_many"}'
+    vendor_name: DATUS
+metrics:
+- name: book_face_amt
+  description: 内部基准（非业务口径）：单票票面金额——同一fpaycode内ftotalamt恒定，MAX取每票值；作为D-LOD固化字段face_amt_per_book的base，供票面金额类指标按fpaycode去重求和。勿直接作业务口径使用。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: MAX(paybook_collection_clearing.ftotalamt)
+  datatype: Decimal
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"uid":"i9jxp59okor5r32g00871a0f"}'
+- name: book_item_amt
+  description: 内部基准（非业务口径）：单条明细金额——同一(fpaycode,fid)内famt恒定，MAX取每明细值；作为D-LOD固化字段item_amt_per_item的base，供明细金额类指标按(fpaycode,fid)去重求和。勿直接作业务口径使用。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: MAX(paybook_collection_clearing.famt)
+  datatype: Decimal
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"uid":"r8ry60d7h6j9nefn4hdd5m9p"}'
+- name: item_amt_on_receipt
+  description: 内部基准（非业务口径）：执收到账行段（05#4固化谓词 fisreceived·资金是否到账='1'）的单条明细金额基准；作为固化字段item_amt_on_receipt_dedup的base，承载执收到账金额（全口径）的固化谓词与(fpaycode,fid)去重。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: MAX(CASE WHEN paybook_collection_clearing.fisreceived = 1 THEN paybook_collection_clearing.famt
+        END)
+  datatype: Decimal
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","derive":{"type":"filter","base":"book_item_amt","where":"fisreceived
+      = 1"},"time_dimension":"freceiveddate","uid":"x9o27z6m34yaa0ltem9j50mb"}'
+- name: face_amt_state1
+  description: 内部基准（非业务口径）：正常未缴行段（05#11固化谓词 fstate·缴款书状态='1'）的单票票面金额基准；作为固化字段face_amt_unpaid_dedup的base，承载缴款书应缴未缴金额的固化谓词与fpaycode去重。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '1' THEN paybook_collection_clearing.ftotalamt
+        END)
+  datatype: Decimal
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","derive":{"type":"filter","base":"book_face_amt","where":"fstate
+      = ''1''"},"time_dimension":"ffilldate","uid":"fauzwb4x1dh59g8enww3a1ek"}'
+- name: face_amt_state3_not_received
+  description: 内部基准（非业务口径）：已缴款确认且资金未到账行段（05#12固化谓词 fstate='3'（已缴款确认）AND fisreceived·资金是否到账≠'1'，否定式、空值天然落入）的单票票面金额基准；作为固化字段face_amt_paid_unreceived_dedup的base。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '3' AND paybook_collection_clearing.fisreceived
+        <> 1 THEN paybook_collection_clearing.ftotalamt END)
+  datatype: Decimal
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","derive":{"type":"filter","base":"book_face_amt","where":"fstate
+      = ''3'' AND fisreceived <> 1"},"time_dimension":"ffilldate","uid":"h38hoxibxphrh2onf8lww0i1"}'
+- name: face_amt_received_not_cleared
+  description: 内部基准（非业务口径）：已到账未清分行段（05#13固化谓词 fisreceived='1' AND fisclear·是否清分≠'1'，含清分中'2'，否定式）的单票票面金额基准；作为固化字段face_amt_received_uncleared_dedup的base。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: MAX(CASE WHEN paybook_collection_clearing.fisreceived = 1 AND paybook_collection_clearing.fisclear
+        <> 1 THEN paybook_collection_clearing.ftotalamt END)
+  datatype: Decimal
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","derive":{"type":"filter","base":"book_face_amt","where":"fisreceived
+      = 1 AND fisclear <> 1"},"time_dimension":"ffilldate","uid":"u4m966j6muhzmwhgx26ep9ef"}'
+- name: face_amt_clearing_ing
+  description: 内部基准（非业务口径）：清分中行段（05#14固化谓词 fisclear='2'（清分中），为#13的子集）的单票票面金额基准；作为固化字段face_amt_clearing_dedup的base。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: MAX(CASE WHEN paybook_collection_clearing.fisclear = 2 THEN paybook_collection_clearing.ftotalamt
+        END)
+  datatype: Decimal
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","derive":{"type":"filter","base":"book_face_amt","where":"fisclear
+      = 2"},"time_dimension":"ffilldate","uid":"i4n5z5euc2ut7arvt4xti5wx"}'
+- name: face_amt_voided
+  description: 内部基准（非业务口径）：已作废行段（05#15固化谓词 fstate='2'（已作废））的单票票面金额基准；作为固化字段face_amt_voided_dedup的base。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '2' THEN paybook_collection_clearing.ftotalamt
+        END)
+  datatype: Decimal
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","derive":{"type":"filter","base":"book_face_amt","where":"fstate
+      = ''2''"},"time_dimension":"ffilldate","uid":"hyyrebzib67kw3rmtf8cjjlp"}'
+- name: paybook_face_amount
+  description: 05清单#1·缴款书票面金额。统计值：SUM(ftotalamt 票面金额) 按 fpaycode 唯一码去重（每票计一次；明细行重复携带，直加会重复计）。固化谓词：无。时间轴：fdate·缴款确认日期。形态：base
+    基础时期型。近义词：票面金额／缴款书金额。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(paybook_collection_clearing.face_amt_per_book)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 票面金额
+    - 缴款书金额
+    instructions: 票面金额为票粒度度量：分组建议票级或票级属性维度（ffilldate、执收单位、执收区划等）；在明细级维度（fid/fcollectid/项目）下，同一票会在各匹配组各计一次票面，属按票去重口径的固有语义。时间锚固定为
+      fdate（缴款确认日期），不得换锚。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收缴侧","缴款书票面"],"unit":"元","uid":"k5b6irwd6s7x36xmb9zylg1l"}'
+- name: paybook_item_amount
+  description: 05清单#2·缴款书明细金额。统计值：SUM(famt 明细金额) 按 (fpaycode,fid) 去重（每条明细计一次）。固化谓词：无。时间轴：fdate·缴款确认日期。形态：base
+    基础时期型。近义词：项目金额／明细金额。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(paybook_collection_clearing.item_amt_per_item)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 项目金额
+    - 明细金额
+    instructions: 明细金额为(fpaycode,fid)明细粒度度量：分组建议明细级或票级属性维度；fcollectid（分入方）粒度下同一明细会在各分入组各计一次，属按明细去重口径的固有语义。与fimamt（清分行级直加）、famt缴库拆分行金额（国库口径）不得混加。时间锚固定为
+      fdate。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收缴侧","缴款书明细"],"unit":"元","uid":"frvkjfrzhe4lpj9lxjv8bp1t"}'
+- name: paybook_count
+  description: 05清单#3·缴款书笔数。统计值：COUNT(DISTINCT fpaycode 唯一码)。固化谓词：无。时间轴：fdate·缴款确认日期。形态：base
+    基础时期型。近义词：缴款笔数／收费笔数。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: COUNT(DISTINCT paybook_collection_clearing.fpaycode)
+  datatype: Integer
+  ai_context:
+    synonyms:
+    - 缴款笔数
+    - 收费笔数
+    instructions: 按缴款书唯一码计数，一笔缴款一票计一。时间锚固定为 fdate。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收缴侧","缴款书笔数"],"unit":"笔","uid":"z9z1fsg413pcrglkl7o5pk3z"}'
+- name: received_amount_full
+  description: '05清单#4·执收到账金额（全口径）。统计值：SUM(famt 明细金额) 按 (fpaycode,fid) 去重。固化谓词：fisreceived·资金是否到账=''1''。时间轴：freceiveddate·缴款到账日期（收缴口径）。形态：base
+    基础时期型。说明（05原文）：全口径收缴金额／全口径执收金额／全口径征收金额；「已收缴」（未限定到账与否）为互补双答词：与 #12 缴款书已缴未到账金额配对并列返回，各自标注口径与度量粒度（本指标明细粒度
+    famt，#12 缴款书粒度票面），禁止加总；上下文明确「到账」时单答本指标。'
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(paybook_collection_clearing.item_amt_on_receipt_dedup)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 全口径收缴金额
+    - 全口径执收金额
+    - 全口径征收金额
+    - 已收缴
+    instructions: 双答制：「已收缴」（未限定到账与否）为互补双答词，命中时与 paybook_paid_unreceived_amount（#12·缴款书已缴未到账金额）配对并列返回，各自标注口径与度量粒度（本指标明细粒度famt，#12缴款书粒度票面ftotalamt），禁止加总；上下文明确「到账」时单答本指标。时间锚固定为
+      freceiveddate（缴款到账日期·收缴口径），不得换锚。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"freceiveddate","subject_path":["非税收入","收缴侧","执收到账"],"unit":"元","uid":"e91obov5y6b4d7avx9pm40vv"}'
+- name: special_account_income_amount
+  description: 05清单#5·专户代收收入金额。统计值：SUM(fimamt 清分明细金额·收入金额) 直加（行级原子金额，无需去重）。固化谓词：无。时间轴：fenterdate·划拨到账日期（专户代收口径）。形态：base
+    基础时期型。近义词：专户收入／代收收入／专户资金收入／代收资金收入。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(special_account_income.fimamt)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 专户收入
+    - 代收收入
+    - 专户资金收入
+    - 代收资金收入
+    instructions: 数据集二（专户代收收入）唯一收入度量=fimamt（行级直加），行段 fbgtstyle IN ('2','3') AND fisclear='1'
+      已固化在数据集来源内。时间锚固定为 fenterdate（划拨到账日期·专户代收口径），不得换锚。fenterdate 为空串的行是划转已发未到账行，按空串组统计。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"fenterdate","subject_path":["非税收入","收入侧","专户代收"],"unit":"元","uid":"tlocrllio256qyuhobarj1av"}'
+- name: treasury_income_amount
+  description: 05清单#6·国库收入金额。统计值：SUM(famt 缴库拆分行金额) 直加（行级原子金额，无需去重）。固化谓词：无。时间轴：fenterdate·缴库到账日期（国库口径）。形态：base
+    基础时期型。近义词：国库资金收入。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(treasury_income.famt)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 国库资金收入
+    instructions: 数据集三（国库收入）唯一收入度量=famt（缴库拆分行粒度，行级直加），与清分明细粒度 fimamt 不得混加；跨粒度核对只能经三键组级对账。时间锚固定为
+      fenterdate（缴库到账日期·国库口径），不得换锚；fenterdate 为空串的行是缴库未完成行，按空串组统计。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"fenterdate","subject_path":["非税收入","收入侧","国库收入"],"unit":"元","uid":"e2xzqoqtg16u7d7jb4l2wb98"}'
+- name: paybook_unpaid_amount
+  description: 05清单#11·缴款书应缴未缴金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fstate·缴款书状态='1'（正常未缴）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base
+    状态快照型。说明（05原文）：收缴侧——开了票未缴款；近义词 应缴未缴金额（产品点名，含张数条）；「有效期＞当前日期」为问数时动态过滤，不入固化谓词。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(paybook_collection_clearing.face_amt_unpaid_dedup)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 应缴未缴金额
+    instructions: 状态快照型：以状态标志位取指定值为行集条件，统计查询时点处于该状态的票面存量；不可回溯、无同比。cohort 时间锚固定为 ffilldate（缴款书开具日期），按开票cohort分组/过滤，不得换锚。「有效期＞当前日期」（如
+      feffdate＞当前日期）为问数时动态过滤，在查询where施加，不入固化谓词。近义词含张数条问法时金额按本口径答，张数另答。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"ffilldate","subject_path":["非税收入","收缴侧","缴款书状态存量"],"unit":"元","uid":"hkz2z5kc62e2pldr2v6ikw76"}'
+- name: paybook_paid_unreceived_amount
+  description: '05清单#12·缴款书已缴未到账金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fstate=''3''（已缴款确认）AND
+    fisreceived·资金是否到账≠''1''（否定式，空值天然落入）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base 状态快照型。说明（05原文）：收缴侧——缴款确认了、钱没到；近义词
+    已缴未到账金额（fisreceived 银行口径）。双答制（05 #4 说明原文）：「已收缴」（未限定到账与否）为互补双答词：与 #4 执收到账金额（全口径）配对并列返回，各自标注口径与度量粒度（本指标缴款书粒度票面，#4
+    明细粒度 famt），禁止加总。'
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(paybook_collection_clearing.face_amt_paid_unreceived_dedup)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 已缴未到账金额
+    - 已收缴
+    instructions: 状态快照型：统计查询时点已缴款确认、资金未到账（fisreceived 银行口径）的票面存量；不可回溯、无同比。cohort 时间锚固定为
+      ffilldate。双答制：「已收缴」为互补双答词，命中时与 received_amount_full（#4·执收到账金额（全口径））配对并列返回，各自标注口径与度量粒度（本指标缴款书粒度票面ftotalamt，#4明细粒度famt），禁止加总。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"ffilldate","subject_path":["非税收入","收缴侧","缴款书状态存量"],"unit":"元","uid":"t8st0kt74bz1lhku0kxe2jj7"}'
+- name: paybook_received_uncleared_amount
+  description: 05清单#13·缴款书已到账未清分金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fisreceived='1'
+    AND fisclear·是否清分≠'1'（否定式，含清分中'2'，空值天然落入）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base
+    状态快照型。说明（05原文）：收缴侧——缴款待清分（含清分中 '2'）；近义词 已到账未清分金额。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(paybook_collection_clearing.face_amt_received_uncleared_dedup)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 已到账未清分金额
+    - 缴款待清分
+    instructions: 状态快照型：统计查询时点已到账、清分未完成（含清分中）的票面存量；不可回溯、无同比。cohort 时间锚固定为 ffilldate。切片关系：#14（清分中
+      fisclear='2'）是本指标的子集，两切片谓词按05原文固化、有包含关系，相加时注意不重复计。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"ffilldate","subject_path":["非税收入","收缴侧","缴款书状态存量"],"unit":"元","uid":"mryu0w64ovfdurr9em1z7jlx"}'
+- name: paybook_clearing_amount
+  description: 05清单#14·缴款书清分中金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fisclear='2'（清分中）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base
+    状态快照型。说明（05原文）：收缴侧——清分处理中（13 的子集）；近义词 清分中金额。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(paybook_collection_clearing.face_amt_clearing_dedup)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 清分中金额
+    instructions: 状态快照型：统计查询时点清分处理中的票面存量；为#13（已到账未清分）的子集切片；不可回溯、无同比。cohort 时间锚固定为
+      ffilldate。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"ffilldate","subject_path":["非税收入","收缴侧","缴款书状态存量"],"unit":"元","uid":"tbrpubnrk5lcvgqdzqyn2ty8"}'
+- name: paybook_voided_amount
+  description: 05清单#15·缴款书作废金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fstate='2'（已作废）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base
+    状态快照型。说明（05原文）：收缴侧——作废存量；近义词 作废书金额。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(paybook_collection_clearing.face_amt_voided_dedup)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 作废书金额
+    instructions: 状态快照型：统计查询时点已作废的票面存量；不可回溯、无同比。cohort 时间锚固定为 ffilldate。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"ffilldate","subject_path":["非税收入","收缴侧","缴款书状态存量"],"unit":"元","uid":"d6pmgxp01kch74r7sgreqm0k"}'
+- name: special_account_pending_transfer_amount
+  description: 05清单#16·专户待划转金额（状态快照型）。统计值：同#5 SUM(fimamt 清分明细金额·收入金额) 直加。固化谓词：fistransfer·是否划转=''（空串=未划转，无
+    '0' 取值）。时间轴：fdate·缴款确认日期（cohort）。形态：base 状态快照型。说明（05原文）：收入侧·专户段——已清分、未发起划转；近义词
+    待划转金额。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(CASE WHEN special_account_income.fistransfer = '' THEN special_account_income.fimamt
+        END)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 待划转金额
+    instructions: 状态快照型（收入侧·专户段）：统计查询时点已清分、未发起划转的收入存量；不可回溯、无同比。cohort 时间锚固定为 fdate（缴款确认日期）。行段
+      fbgtstyle IN ('2','3') AND fisclear='1' 已固化在数据集来源内。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收入侧","专户划转状态存量"],"unit":"元","uid":"g76pjw8mxmiubl97c57ex1sz"}'
+- name: special_account_transfer_failed_amount
+  description: 05清单#17·专户划转失败金额（状态快照型）。统计值：同#5 SUM(fimamt 清分明细金额·收入金额) 直加。固化谓词：fstats·划拨状态='7'（划转失败）。时间轴：fdate·缴款确认日期（cohort）。形态：base
+    状态快照型。说明（05原文）：收入侧·专户段——异常待处理；近义词 划转失败金额。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(CASE WHEN special_account_income.fstats = '7' THEN special_account_income.fimamt
+        END)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 划转失败金额
+    instructions: 状态快照型（收入侧·专户段）：统计查询时点划转失败、异常待处理的收入存量；不可回溯、无同比。cohort 时间锚固定为 fdate。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收入侧","专户划转状态存量"],"unit":"元","uid":"pf9j65jj13u2sq5hwplt3x5d"}'
+- name: special_account_transfer_in_transit_amount
+  description: 05清单#18·专户划转在途金额（状态快照型）。统计值：同#5 SUM(fimamt 清分明细金额·收入金额) 直加。固化谓词：fstats='1'（划转已发）。时间轴：fdate·缴款确认日期（cohort）。形态：base
+    状态快照型。说明（05原文）：收入侧·专户段——已发未成功；近义词 划转在途金额。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(CASE WHEN special_account_income.fstats = '1' THEN special_account_income.fimamt
+        END)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 划转在途金额
+    instructions: 状态快照型（收入侧·专户段）：统计查询时点划转已发、未成功的收入存量；不可回溯、无同比。cohort 时间锚固定为 fdate。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收入侧","专户划转状态存量"],"unit":"元","uid":"aem0iaj107pagcigwddqp2do"}'
+- name: special_account_success_unentered_amount
+  description: 05清单#19·专户成功未到账金额（状态快照型）。统计值：同#5 SUM(fimamt 清分明细金额·收入金额) 直加。固化谓词：fstats='9'（划转成功）AND
+    fisenter·划拨到账≠'1'（否定式，空值天然落入）。时间轴：fdate·缴款确认日期（cohort）。形态：base 状态快照型。说明（05原文）：收入侧·专户段——划转成功、到账未确认（对账差）；近义词
+    成功未到账金额。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(CASE WHEN special_account_income.fstats = '9' AND special_account_income.fisenter
+        <> '1' THEN special_account_income.fimamt END)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 成功未到账金额
+    instructions: 状态快照型（收入侧·专户段）：统计查询时点划转成功、到账未确认的对账差存量；不可回溯、无同比。cohort 时间锚固定为 fdate。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收入侧","专户划转状态存量"],"unit":"元","uid":"vnd47rndzcyrgdxalcce1j7a"}'
+- name: treasury_incomplete_amount
+  description: 05清单#20·国库缴库未完成金额（状态快照型）。统计值：同#6 SUM(famt 缴库拆分行金额) 直加。固化谓词：fstatus·缴库状态≠'9'（未完成，否定式，空值天然落入）。时间轴：fpaydate·缴款书缴款时间（cohort）。形态：base
+    状态快照型。说明（05原文）：收入侧·国库段——划库在途/未到账；近义词 缴库未完成金额。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(CASE WHEN treasury_income.fstatus <> '9' THEN treasury_income.famt
+        END)
+  datatype: Decimal
+  ai_context:
+    synonyms:
+    - 缴库未完成金额
+    instructions: 状态快照型（收入侧·国库段）：统计查询时点缴库未完成（划库在途/未到账）的金额存量；不可回溯、无同比。cohort 时间锚固定为
+      fpaydate（缴款书缴款时间；缴款时间一律用 fpaydate，缴库宽表 fdate 为黑名单列）。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"fpaydate","subject_path":["非税收入","收入侧","国库缴库状态存量"],"unit":"元","uid":"amzaalllqceamaplcrjxrfw6"}'

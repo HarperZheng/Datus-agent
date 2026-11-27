@@ -1572,41 +1572,43 @@ metrics:
   custom_extensions:
   - vendor_name: DATUS
     data: '{"v":"1.14","time_dimension":"freceiveddate","subject_path":["非税收入","收缴侧","执收到账"],"unit":"元","uid":"e91obov5y6b4d7avx9pm40vv"}'
-- name: special_account_income_amount
-  description: 05清单#5·专户代收收入金额。统计值：SUM(fimamt 清分明细金额·收入金额) 直加（行级原子金额，无需去重）。固化谓词：无。时间轴：fenterdate·划拨到账日期（专户代收口径）。形态：base
-    基础时期型。近义词：专户收入／代收收入／专户资金收入／代收资金收入。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(special_account_income.fimamt)
-  datatype: Decimal
-  ai_context:
+- ai_context:
+    instructions: 数据集二（专户代收收入）唯一收入度量=fimamt（行级直加），行段 fbgtstyle IN ('2','3') AND fisclear='1'
+      已固化在数据集来源内。时间锚固定为 fenterdate（划拨到账日期·专户代收口径），不得换锚。fenterdate 为空串的行是划转已发未到账行，按空串组统计。
     synonyms:
     - 专户收入
     - 代收收入
     - 专户资金收入
     - 代收资金收入
-    instructions: 数据集二（专户代收收入）唯一收入度量=fimamt（行级直加），行段 fbgtstyle IN ('2','3') AND fisclear='1'
-      已固化在数据集来源内。时间锚固定为 fenterdate（划拨到账日期·专户代收口径），不得换锚。fenterdate 为空串的行是划转已发未到账行，按空串组统计。
   custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"fenterdate","subject_path":["非税收入","收入侧","专户代收"],"unit":"元","uid":"tlocrllio256qyuhobarj1av"}'
-- name: treasury_income_amount
-  description: 05清单#6·国库收入金额。统计值：SUM(famt 缴库拆分行金额) 直加（行级原子金额，无需去重）。固化谓词：无。时间轴：fenterdate·缴库到账日期（国库口径）。形态：base
+  - data: '{"v":"1.14","time_dimension":"fenterdate","subject_path":["非税收入","收入侧","专户代收"],"unit":"元","uid":"tlocrllio256qyuhobarj1av"}'
+    vendor_name: DATUS
+  datatype: Decimal
+  description: 05清单#5·专户代收收入金额。统计值：SUM(fimamt 清分明细金额·收入金额) 直加（行级原子金额，无需去重）。固化谓词：fisenter·划拨到账='1'。时间轴：fenterdate·划拨到账日期（专户代收口径）。形态：base
+    基础时期型。近义词：专户收入／代收收入／专户资金收入／代收资金收入。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(CASE WHEN special_account_income.fisenter = '1' THEN special_account_income.fimamt
+        END)
+  name: special_account_income_amount
+- ai_context:
+    instructions: 数据集三（国库收入）唯一收入度量=famt（缴库拆分行粒度，行级直加），与清分明细粒度 fimamt 不得混加；跨粒度核对只能经三键组级对账。时间锚固定为
+      fenterdate（缴库到账日期·国库口径），不得换锚；fenterdate 为空串的行是缴库未完成行，按空串组统计。
+    synonyms:
+    - 国库资金收入
+  custom_extensions:
+  - data: '{"v":"1.14","time_dimension":"fenterdate","subject_path":["非税收入","收入侧","国库收入"],"unit":"元","uid":"e2xzqoqtg16u7d7jb4l2wb98"}'
+    vendor_name: DATUS
+  datatype: Decimal
+  description: 05清单#6·国库收入金额。统计值：SUM(famt 缴库拆分行金额) 直加（行级原子金额，无需去重）。固化谓词：fenterstatus·到账状态='1'。时间轴：fenterdate·缴库到账日期（国库口径）。形态：base
     基础时期型。近义词：国库资金收入。
   expression:
     dialects:
     - dialect: ANSI_SQL
-      expression: SUM(treasury_income.famt)
-  datatype: Decimal
-  ai_context:
-    synonyms:
-    - 国库资金收入
-    instructions: 数据集三（国库收入）唯一收入度量=famt（缴库拆分行粒度，行级直加），与清分明细粒度 fimamt 不得混加；跨粒度核对只能经三键组级对账。时间锚固定为
-      fenterdate（缴库到账日期·国库口径），不得换锚；fenterdate 为空串的行是缴库未完成行，按空串组统计。
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"fenterdate","subject_path":["非税收入","收入侧","国库收入"],"unit":"元","uid":"e2xzqoqtg16u7d7jb4l2wb98"}'
+      expression: SUM(CASE WHEN treasury_income.fenterstatus = '1' THEN treasury_income.famt
+        END)
+  name: treasury_income_amount
 - name: paybook_unpaid_amount
   description: 05清单#11·缴款书应缴未缴金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fstate·缴款书状态='1'（正常未缴）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base
     状态快照型。说明（05原文）：收缴侧——开了票未缴款；近义词 应缴未缴金额（产品点名，含张数条）；「有效期＞当前日期」为问数时动态过滤，不入固化谓词。
@@ -1775,3 +1777,80 @@ metrics:
   custom_extensions:
   - vendor_name: DATUS
     data: '{"v":"1.14","time_dimension":"fpaydate","subject_path":["非税收入","收入侧","国库缴库状态存量"],"unit":"元","uid":"amzaalllqceamaplcrjxrfw6"}'
+- name: paybook_face_amount_yoy
+  description: 05清单#7·缴款书票面金额_同比。继承#1·缴款书票面金额（统计值：SUM(ftotalamt 票面金额) 按 fpaycode 唯一码去重；固化谓词：无；时间轴：fdate·缴款确认日期）。形态：window·基准1
+    同比（时期型，00·规则6：同比只挂时期型基础指标）。同比窗口（D-WINDOW pop）：offset '1 year'（去年同期），calculation
+    percent_change（同比增长率=(当期-去年同期)/去年同期）。近义词：征收进度／收缴进度／征收同比。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(paybook_collection_clearing.face_amt_per_book)
+  datatype: Float
+  ai_context:
+    synonyms:
+    - 征收进度
+    - 收缴进度
+    - 征收同比
+    instructions: 同比=基准指标#1缴款书票面金额的window同比（pop，offset '1 year'，percent_change）。基准口径随基准固化、不得换：去重键fpaycode，时间锚fdate（缴款确认日期），同比锚=基准锚。查询须按metric_time分组（任意粒度）；同比增长率在查询种群内取去年同期基准值，时间范围需覆盖当期与去年同期；去年同期缺失（无数据或不在种群内）时同比为空（语义NULL保留）。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","window":{"base":"paybook_face_amount","type":"pop","offset":"1
+      year","calculation":"percent_change"},"time_dimension":"fdate","subject_path":["非税收入","收缴侧","缴款书票面同比"],"unit":"%","uid":"a234t44mrgwnw8vdf6iicpgf"}'
+- name: received_amount_full_yoy
+  description: 05清单#8·执收到账金额（全口径）_同比。继承#4·执收到账金额（全口径）（统计值：SUM(famt 明细金额) 按 (fpaycode,fid)
+    去重；固化谓词：fisreceived·资金是否到账='1'；时间轴：freceiveddate·缴款到账日期（收缴口径））。形态：window·基准4 同比（时期型，00·规则6：同比只挂时期型基础指标）。同比窗口（D-WINDOW
+    pop）：offset '1 year'（去年同期），calculation percent_change（同比增长率=(当期-去年同期)/去年同期）。近义词：征收收入同比／执收收入同比／收缴收入同比。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(paybook_collection_clearing.item_amt_on_receipt_dedup)
+  datatype: Float
+  ai_context:
+    synonyms:
+    - 征收收入同比
+    - 执收收入同比
+    - 收缴收入同比
+    instructions: 同比=基准指标#4执收到账金额（全口径）的window同比（pop，offset '1 year'，percent_change）。基准口径随基准固化、不得换：去重键(fpaycode,fid)，固化谓词fisreceived='1'，时间锚freceiveddate（缴款到账日期·收缴口径），同比锚=基准锚。查询须按metric_time分组（任意粒度）；同比增长率在查询种群内取去年同期基准值，时间范围需覆盖当期与去年同期；去年同期缺失时同比为空（语义NULL保留）。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","window":{"base":"received_amount_full","type":"pop","offset":"1
+      year","calculation":"percent_change"},"time_dimension":"freceiveddate","subject_path":["非税收入","收缴侧","执收到账同比"],"unit":"%","uid":"vygfcj9ni5ag1x0dcivm8j50"}'
+- name: special_account_income_amount_yoy
+  description: 05清单#9·专户代收收入金额_同比。继承#5·专户代收收入金额（统计值：SUM(fimamt 清分明细金额·收入金额) 直加；固化谓词：fisenter·划拨到账='1'（随基准#5按05新原文固化）；时间轴：fenterdate·划拨到账日期（专户代收口径）；行段
+    fbgtstyle IN ('2','3') AND fisclear='1' 已固化在数据集来源内）。形态：window·基准5 同比（时期型，00·规则6：同比只挂时期型基础指标）。同比窗口（D-WINDOW
+    pop）：offset '1 year'（去年同期），calculation percent_change（同比增长率=(当期-去年同期)/去年同期）。近义词：专户收入同比／代收收入同比／专户资金收入同比／代收资金收入同比。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(special_account_income.fimamt)
+  datatype: Float
+  ai_context:
+    synonyms:
+    - 专户收入同比
+    - 代收收入同比
+    - 专户资金收入同比
+    - 代收资金收入同比
+    instructions: 同比=基准指标#5专户代收收入金额的window同比（pop，offset '1 year'，percent_change）。基准口径随基准固化、不得换：度量fimamt行级直加，行段fbgtstyle
+      IN ('2','3') AND fisclear='1'，时间锚fenterdate（划拨到账日期·专户代收口径），同比锚=基准锚。查询须按metric_time分组（任意粒度）；同比增长率在查询种群内取去年同期基准值，时间范围需覆盖当期与去年同期；去年同期缺失时同比为空（语义NULL保留）。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","window":{"base":"special_account_income_amount","type":"pop","offset":"1
+      year","calculation":"percent_change"},"time_dimension":"fenterdate","subject_path":["非税收入","收入侧","专户代收同比"],"unit":"%","uid":"fa3wzscb7gea621xd0np1jmm"}'
+- name: treasury_income_amount_yoy
+  description: 05清单#10·国库收入金额_同比。继承#6·国库收入金额（统计值：SUM(famt 缴库拆分行金额) 直加；固化谓词：fenterstatus·到账状态='1'（随基准#6按05新原文固化）；时间轴：fenterdate·缴库到账日期（国库口径））。形态：window·基准6
+    同比（时期型，00·规则6：同比只挂时期型基础指标）。同比窗口（D-WINDOW pop）：offset '1 year'（去年同期），calculation
+    percent_change（同比增长率=(当期-去年同期)/去年同期）。近义词：国库收入同比／国库资金收入同比。
+  expression:
+    dialects:
+    - dialect: ANSI_SQL
+      expression: SUM(treasury_income.famt)
+  datatype: Float
+  ai_context:
+    synonyms:
+    - 国库收入同比
+    - 国库资金收入同比
+    instructions: 同比=基准指标#6国库收入金额的window同比（pop，offset '1 year'，percent_change）。基准口径随基准固化、不得换：度量famt缴库拆分行粒度行级直加（与fimamt清分明细粒度不得混加），时间锚fenterdate（缴库到账日期·国库口径），同比锚=基准锚。查询须按metric_time分组（任意粒度）；同比增长率在查询种群内取去年同期基准值，时间范围需覆盖当期与去年同期；去年同期缺失时同比为空（语义NULL保留）。
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","window":{"base":"treasury_income_amount","type":"pop","offset":"1
+      year","calculation":"percent_change"},"time_dimension":"fenterdate","subject_path":["非税收入","收入侧","国库收入同比"],"unit":"%","uid":"x28v237r5kw4n73dbxbwqwgl"}'

@@ -85,6 +85,7 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Set, Union
 from weakref import WeakValueDictionary
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 from datus.configuration.agent_config import AgentConfig
 from datus.configuration.agent_config_loader import configuration_manager, load_agent_config
@@ -1262,6 +1263,7 @@ class DatusMCPServer:
                 "and execute_sql to run SQL (read-only SELECT for inspection; writes/DDL only when required)."
             ),
             stateless_http=stateless_http,  # Enable stateless mode for dynamic routing
+            transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
         )
 
         # Load agent configuration

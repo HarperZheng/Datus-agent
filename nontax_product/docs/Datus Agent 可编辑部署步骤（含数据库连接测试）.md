@@ -102,14 +102,16 @@ EOF
 ```yaml
 services:
   datasources:
-    fujian1105:
+    fujian1127:
       type: clickhouse
-      host: 172.18.166.126
+      host: 172.18.165.150
       port: 8123
-      username: fujian1105
+      username: fujian1127
       password: "${CLICKHOUSE_PASSWORD}"   # 实际值放环境变量（见下），勿明文写入仓库
-      database: fujian1105
+      database: fujian
 ```
+
+> 注意：此环境数据源名（`fujian1127`）与库名（`fujian`）**不同名**，`--datasource` 用前者，SQL 里表名前缀用后者（如 `fujian.fne_paybook_full_high`）。
 
 > ClickHouse 不是内置连接器，需先安装适配器插件。用 `uv add`（同时写入 `pyproject.toml` + `uv.lock`，后续 `uv sync` 不会移除；**不要用 `uv pip install`**，下次 sync 会被清掉）：
 >
@@ -124,14 +126,14 @@ services:
 
 ```bash
 cd <path>/Datus-agent
-uv run datus-agent check-db --datasource fujian1105
+uv run datus-agent check-db --datasource fujian1127
 ```
 
 项目内置的连通性检查子命令：加载 `agent.yml` → 初始化 Agent → 对目标数据源执行 `test_connection`，成功输出 `Database connection test successful`，失败按输出排查地址/端口/凭据/防火墙。该命令会完整初始化 Agent，等于顺带验证了整份配置（含 LLM provider）。
 
 - 密码环境变量注入：交互 shell 用 `set -a; source /etc/datus.env; set +a`（或写进 `~/.bashrc`）；systemd 场景由 `EnvironmentFile` 自动注入
 - 冒烟（可选）：`uv run datus` 进 REPL 提问一条 SQL，LLM 与数据库两端同时验证
-- ClickHouse 23.3 环境可能踩到兼容性 bug——`check-db` 连通通过也不代表没有，见文末「附录：已知 Bug」
+- 当前环境为 **ClickHouse 25**（172.18.165.150 实测 25.5.1.1106），无历史版本兼容问题；但元数据查询依赖的 `information_schema` / `system.parts` 需要账号有 SELECT 权限，`check-db` 连通通过不代表元数据链路通，见文末「附录：ClickHouse 25 权限要求」
 
 ## 7. 日常更新
 
@@ -140,7 +142,6 @@ cd <path>/Datus-agent
 git pull origin separate_treasury_dataset
 uv sync --no-dev            # 仅 uv.lock 变化时才真正装东西；--no-dev 保持不装 dev 组工具
 # 更新后建议重跑步骤 6 的连接测试
-# Bug 1 的兼容层在仓库代码内（见附录），更新后自动生效，无需任何手工操作
 ```
 
 ## 8. 启动步骤
@@ -149,18 +150,18 @@ uv sync --no-dev            # 仅 uv.lock 变化时才真正装东西；--no-dev
 
 ```bash
 cd <path>/Datus-agent
-uv run datus --web --datasource fujian1105 --host 0.0.0.0
+uv run datus --web --datasource fujian1127 --host 0.0.0.0
 ```
 
 - 数据源密码已写在 `conf/agent.yml` 中，无需额外环境变量，直接启动即可
 - 启动成功标志：日志出现 `Uvicorn running on http://0.0.0.0:8501`
 - 默认端口 **8501**；`--host 0.0.0.0` 允许局域网其他机器通过服务器 IP 访问——**不加这个参数只能本机访问**（默认绑 127.0.0.1）
-- 临时后台运行：`nohup uv run datus --web --datasource fujian1105 --host 0.0.0.0 &` 或放进 tmux；systemd 常驻按"范围说明"另定
+- 临时后台运行：`nohup uv run datus --web --datasource fujian1127 --host 0.0.0.0 &` 或放进 tmux；systemd 常驻按"范围说明"另定
 
 ### 访问与验证（三步，从浅到深）
 
 1. 浏览器打开 `http://<服务器IP>:8501`
-2. 界面的库表目录应显示 `fujian1105` 的表清单——元数据链路 OK（ClickHouse 23.3 兼容层自动生效，无需人工干预）
+2. 界面的库表目录应显示 `fujian1127` 的表清单——元数据链路 OK（依赖附录中的 `information_schema` / `system.parts` 授权）
 3. 聊天框输入自然语言问题，如：
 
    > 统计 fab_item 表有多少行，并给我前 5 条数据看看
@@ -170,8 +171,7 @@ uv run datus --web --datasource fujian1105 --host 0.0.0.0
 ### 注意
 
 1. `--host 0.0.0.0` 意味着**局域网内任何人可访问**（当前无认证）——内网临时验证没问题，长期运行需收敛绑定地址或加网关层鉴权
-2. **指标类问题**（走 `query_metrics` 路径）会触发附录 Bug 2（`Code 115 UNKNOWN_SETTING`），普通 SQL 问答不受影响
-3. 若浏览器打不开但服务已启动，检查服务器防火墙是否放行 8501 端口
+2. 若浏览器打不开但服务已启动，检查服务器防火墙是否放行 8501 端口
 
 ## 运行方式（部署之外，按需选择）
 
@@ -187,30 +187,27 @@ uv run datus --web --datasource fujian1105 --host 0.0.0.0
 2. **部署目录路径务必一致**（同为 `<path>/Datus-agent`），便于脚本化运维。
 3. **首次 `uv sync` 需要联网**；之后 `uv run` 优先使用本地 `.venv`，如需严格离线可设 `UV_OFFLINE=1`。
 
-## 附录：已知 Bug（ClickHouse 23.3）
+## 附录：已知 Bug 与权限要求
 
-> 以下问题在 **ClickHouse 23.3**（172.18.166.126 实测）出现，≥23.5 不受影响。**`check-db` 连通测试通过不代表没有这些坑**。
+### 历史 Bug（ClickHouse 23.3，172.18.166.126 / fujian1105 实测，2026-11-25）
 
-### Bug 1：`/tables` 元数据查询报 UNKNOWN_TABLE
+以下三个问题仅在 **CH 23.3** 出现，≥23.5 不受影响；随数据源切换到 CH 25 已不复现，配套的 `datus/compat/` 兼容层代码也已移除。记录留档备查（如遇旧环境可查 git 历史）。
 
-- **触发**：REPL `/tables`、补全后台同步等一切元数据查询
-- **原因**：`datus-clickhouse` 查元数据的 SQL 有三处不被 23.3 接受（2026-11-25 在 23.3.15.29 实测确认）：
-  1. `FROM information_schema.TABLES`——23.3 只认大写 `INFORMATION_SCHEMA`
-  2. WHERE 里大写列名 `TABLE_SCHEMA`——23.3 视图列名是小写
-  3. `table_type in ('BASE TABLE')`——23.3 该列是 `Enum8('BASE TABLE'=1, 'VIEW'=2, ...)`，比较只认数字索引，传字符串报 TYPE_MISMATCH
-- **修复**（已实现）：兼容代码在 separate_treasury_dataset 分支的 `datus/compat/clickhouse_233.py`，挂在 `DBManager._build_conn`（所有连接器创建的唯一出口）。程序建连接时自动探测服务器版本——<23.5 才把适配器的 `_get_metadata` 方法替换为兼容实现（大写库表名 + 小写列名 + Enum8 数字编码），≥23.5 原样放行
-- **说明**：
-  - 修复随 separate_treasury_dataset 分支分发，`uv sync` 不会冲掉，换服务器/升级 CH 自动适配，**无需任何手工补丁**
-  - 适配器（`datus-clickhouse`）将来升级时需核对兼容层：它复刻了 `_get_metadata` 的签名与返回契约，单测 `tests/unit_tests/compat/test_clickhouse_233.py` 会在不匹配时报警
+- **Bug 1：`/tables` 元数据查询报 UNKNOWN_TABLE** —— `datus-clickhouse` 的元数据 SQL 有三处不被 23.3 接受（`information_schema` 大小写、`TABLE_SCHEMA` 列名大小写、`table_type` 是 Enum8 不能与字符串比较）。曾以 `datus/compat/clickhouse_233.py` 挂在 `DBManager._build_conn` 版本门控修复
+- **Bug 2：query_metrics 报 Code 115 UNKNOWN_SETTING（`session_timezone`）** —— dosi-engine 执行 SQL 前硬编码追加 `SETTINGS session_timezone = 'UTC'`，该设置 23.5 才引入；dry run 测不出（编译产物不含该设置，执行阶段注入）。曾以进程内 HTTP 反代 `datus/compat/clickhouse_233_proxy.py` 挂在 `dosi/engine.py::_runtime_connections` 修复（剥设置、改写 dateTrunc 等）
+- **Bug 4：dry-run 路径 dateTrunc 报 Code 36** —— `semantic_tools.py` 的 `_warehouse_dry_run_provider` 走 Python 直连，把裸 `dateTrunc('MONTH', parseDateTime(...))` 发给 23.3 被拒
 
-### Bug 2：query_metrics 报 Code 115 UNKNOWN_SETTING
+### ClickHouse 25 权限要求（172.18.165.150 / fujian1127 实测，2026-11-30）
 
-- **触发**：dosi-engine 一切真实执行路径（`execute`/`select`，含 query_metrics；dry run 不触发）
-- **现象**：`Code: 115. DB::Exception: Unknown setting session_timezone. (UNKNOWN_SETTING)`（HTTP 404 包装）
-- **原因**：dosi-engine（Rust 原生扩展）执行 SQL 前硬编码追加 `SETTINGS session_timezone = 'UTC'`；该设置 ClickHouse 23.5 才引入，23.3 按设置名直接拒绝，与值无关（改时区无效）
-- **定位**：二进制分析 `_native.abi3.so` 确认：值是写死的常量，dosi-engine 不读系统时区；注入发生在执行阶段、不体现在编译产物里——`compile` 生成的 SQL 只有 `SETTINGS join_use_nulls = 1`，所以 dry_run 测不出该问题
-- **存在性验证**（2026-11-25，dosi-engine **0.2.2** + CH 23.3.15.29 实测，问题依旧、上游未修）：
-  1. 静态：`grep session_timezone .venv/lib/python3.12/site-packages/dosi_engine/_native.abi3.so` 有命中
-  2. 复现：最小语义模型（单 dataset `fujian1105.fne_paybook_full_high` + 指标 `COUNT(DISTINCT fpaycode)`）经 `dosi_engine.Engine(model_text=..., connections=...)` 构造后，`compile_select`/`compile`（dry run）成功、`select`/`execute` 真执行即报 Code 115——编译产物不含该设置、执行阶段注入，复现脚本与方法以此段为准
-- **修复**（2026-11-25 已实现）：进程内 HTTP 反向代理，代码在二开分支的 `datus/compat/clickhouse_233_proxy.py`，挂钩 `dosi/engine.py::_runtime_connections`。门控顺序：`DATUS_CH_COMPAT=off` 直连 → 非 clickhouse/本机地址直连 → 版本探测 ≥23.5 直连 → **<23.5 时把引擎连接的 host/port 换成 127.0.0.1 本地反代**（daemon 线程，按上游地址幂等缓存）。转发前改写：剥 URL 里的 `session_timezone` 参数、剥离 body SQL 的 SETTINGS 中该设置项、`dateTrunc('unit',x)` 按映射表替换为 `toStartOfMonth(x)` 等等价函数，其余请求/响应原样透传
-- **现状**：已修复并实测——同一复现场景 `execute` 由 Code 115 变为成功返回（row_count=1，经反代转发真 CH）；单测 31 项覆盖改写/透传/门控各分支（mock 上游，CI 可跑）。三基准值报表核对随建模校验进行
+该服务器用 `users.xml` 静态管理用户（SQL `GRANT` 报 `ACCESS_STORAGE_READONLY`）。`system.tables`/`system.columns` 默认可读，但 `information_schema.*` 和 `system.parts` **需显式授权**，否则 `check-db` 通过但 `/tables` 等元数据查询报 `Code: 497 ACCESS_DENIED`。修复：在 users.xml 的 `<fujian1127>` 节点内加 `<grants>`（旧式 `<allow_databases>` 不能与 `<grants>` 混用，需整体替换）：
+
+```xml
+<grants>
+    <query>GRANT ALL ON fujian.* TO fujian1127</query>          <!-- 按需可收紧为 SELECT -->
+    <query>GRANT SELECT ON information_schema.* TO fujian1127</query>
+    <query>GRANT SELECT ON system.parts TO fujian1127</query>
+</grants>
+```
+
+保存自动热加载；改前备份（XML 写错不影响热加载但会害将来重启）。验证：`uv run datus-agent check-db --datasource fujian1127` + REPL `/tables` 应列出 `fujian` 库的表。
+

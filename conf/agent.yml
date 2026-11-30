@@ -287,13 +287,13 @@ agent:
   # local datasources configuration
   services:
     datasources:
-      fujian1105:
+      fujian1127:
         type: clickhouse
-        host: 172.18.166.126
+        host: 172.18.165.150
         port: 8123
-        username: fujian1105
+        username: fujian1127
         password: "Bstdb@2026#"   # actual value via env var, never in repo
-        database: fujian1105
+        database: fujian
       snowflake:
         type: snowflake
         account: ${SNOWFLAKE_ACCOUNT}  # Use environment variables or real values

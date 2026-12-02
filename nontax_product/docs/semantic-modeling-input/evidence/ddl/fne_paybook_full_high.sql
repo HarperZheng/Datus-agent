@@ -1,0 +1,4 @@
+-- fne_paybook_full_high（缴款书宽表）建表语句原文
+-- 采集方式：ClickHouse `SHOW CREATE TABLE fujian.fne_paybook_full_high`
+-- 用途：建模键声明（primary_key / unique_keys）的唯一依据（见 knowledge/数据分析.md §8）
+-- 状态：待采集

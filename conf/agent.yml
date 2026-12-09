@@ -6,6 +6,7 @@ agent:
       base_url: http://112.49.22.42:18304/v1
       api_key: dummy
       model: GLM-5.3-Flash
+      max_tokens: 16384
   logging:
     level: INFO  # CLI > DATUS_LOG_LEVEL > this value > INFO
   # Shared by all tools/datasources in one MCP server. Excess work fails fast.
@@ -283,6 +284,15 @@ agent:
   #       gold_result_path: "gold/exec_result" # Optional, the standard answer relative path，Can be a directory ({gold_sql_path}/{task_id}.sql) or json/csv file. If not set, gold sql will be executed to obtain the standard answer
   #       gold_result_key: "" # Optional, the key corresponding to the standard answer. When `gold_result_path` is a file, this configuration cannot be empty
 
+  # nontax benchmark: question bank generated from nontax_product/benchmark/convert_xlsx_to_json.py
+  benchmark:
+    fujian1127:
+      question_file: questions.json
+      question_id_key: question_id
+      question_key: question
+      gold_sql_path: questions.json
+      gold_sql_key: gold_sql
+
 
   # local datasources configuration
   services:
@@ -385,11 +395,8 @@ agent:
     # If you don't configure the following models, all-MiniLM-L6-v2 will be selected by default.
     # Cloud model suggestions: Now we just support openai.
     database:
-      registry_name: openai # default is sentence-transformers
-      model_name: text-embedding-v3-small
-      dim_size: 1024
-      batch_size: 10 # Aliyun only supports no more than 10
-      target_model: openai # target model in agent.models, if not set, the agent's target configuration will be used
+      model_name: all-MiniLM-L6-v2
+      dim_size: 384
     document:
       model_name: all-MiniLM-L6-v2 #~100MB The lightest model
       dim_size: 384
@@ -409,6 +416,12 @@ agent:
     planA:
       - schema_linking
       - gen_sql
+      - output
+
+    # Metric QA track: ask_metrics subagent answers from Dosi semantic models
+    # and metric KB; output writes the per-task SQL/result files for eval.
+    ask_metrics_plan:
+      - ask_metrics_bench
       - output
 
     # Workflow configuration with parallel execution and selection
@@ -508,6 +521,14 @@ agent:
     chat:
       max_turns: 200
 
+    # Benchmark-only ask_metrics variant: forces explicit final-result
+    # selection so eval captures the intended query, not the last probe.
+    # Chat keeps the plain ask_metrics entry (last-successful-query wins).
+    ask_metrics_bench:
+      node_type: ask_metrics
+      system_prompt: ask_metrics
+      require_final_result_selection: true
+
     # Built-in subagents ship with a ``DEFAULT_SKILLS`` class attribute so every
     # node loads its canonical skills out of the box. Override ``skills:`` here
     # only when you want to narrow or broaden the pattern; omit the key to keep
@@ -517,11 +538,11 @@ agent:
       max_turns: 100
 
     gen_sql_summary:
-      model: deepseek_v3
+      model: glm
       max_turns: 100
 
     gen_sql:
-      model: deepseek_v3
+      model: glm
       system_prompt: gen_sql
       tools: db_tools.*, context_search_tools.*, date_parsing_tools.*
       max_turns: 100

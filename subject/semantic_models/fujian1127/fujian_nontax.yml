@@ -525,101 +525,6 @@ datasets:
     name: fisclear
     description: 是否清分。0未清分/2清分中/1已清分。
     datatype: Integer
-  - expression:
-      dialects:
-      - dialect: ANSI_SQL
-        expression: MAX(paybook_collection_clearing.ftotalamt)
-    name: face_amt_per_book
-    description: 固化字段(D-LOD fixed)：按fpaycode去重后的单票票面金额（同一缴款书内ftotalamt恒定，每票一值）。供缴款书票面金额类指标按票去重求和，非分组维度。
-    datatype: Decimal
-    custom_extensions:
-    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(book_face_amt,
-        paybook_collection_clearing.fpaycode)"}}'
-      vendor_name: DATUS
-  - expression:
-      dialects:
-      - dialect: ANSI_SQL
-        expression: MAX(paybook_collection_clearing.famt)
-    name: item_amt_per_item
-    description: 固化字段(D-LOD fixed)：按(fpaycode,fid)去重后的单条明细金额（同一明细内famt恒定，每明细一值）。供缴款书明细金额类指标按明细去重求和，非分组维度。
-    datatype: Decimal
-    custom_extensions:
-    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(book_item_amt,
-        paybook_collection_clearing.fpaycode, paybook_collection_clearing.fid)"}}'
-      vendor_name: DATUS
-  - expression:
-      dialects:
-      - dialect: ANSI_SQL
-        expression: MAX(CASE WHEN paybook_collection_clearing.fisreceived = 1 THEN
-          paybook_collection_clearing.famt END)
-    name: item_amt_on_receipt_dedup
-    description: 固化字段(D-LOD fixed)：执收到账行段（fisreceived=1）内按(fpaycode,fid)去重的单条明细金额；无到账行的明细为NULL不参与求和。执收到账金额（全口径）的去重承载字段。
-    datatype: Decimal
-    custom_extensions:
-    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(item_amt_on_receipt,
-        paybook_collection_clearing.fpaycode, paybook_collection_clearing.fid)"}}'
-      vendor_name: DATUS
-  - expression:
-      dialects:
-      - dialect: ANSI_SQL
-        expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '1' THEN paybook_collection_clearing.ftotalamt
-          END)
-    name: face_amt_unpaid_dedup
-    description: 固化字段(D-LOD fixed)：正常未缴行段（fstate='1'）内按fpaycode去重的单票票面金额；无未缴行的票为NULL。缴款书应缴未缴金额的去重承载字段。
-    datatype: Decimal
-    custom_extensions:
-    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(face_amt_state1,
-        paybook_collection_clearing.fpaycode)"}}'
-      vendor_name: DATUS
-  - expression:
-      dialects:
-      - dialect: ANSI_SQL
-        expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '3' AND paybook_collection_clearing.fisreceived
-          <> 1 THEN paybook_collection_clearing.ftotalamt END)
-    name: face_amt_paid_unreceived_dedup
-    description: 固化字段(D-LOD fixed)：已缴款确认且资金未到账行段（fstate='3' AND fisreceived≠'1'）内按fpaycode去重的单票票面金额。缴款书已缴未到账金额的去重承载字段。
-    datatype: Decimal
-    custom_extensions:
-    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(face_amt_state3_not_received,
-        paybook_collection_clearing.fpaycode)"}}'
-      vendor_name: DATUS
-  - expression:
-      dialects:
-      - dialect: ANSI_SQL
-        expression: MAX(CASE WHEN paybook_collection_clearing.fisreceived = 1 AND
-          paybook_collection_clearing.fisclear <> 1 THEN paybook_collection_clearing.ftotalamt
-          END)
-    name: face_amt_received_uncleared_dedup
-    description: 固化字段(D-LOD fixed)：已到账未清分行段（fisreceived=1 AND fisclear≠'1'，含清分中'2'）内按fpaycode去重的单票票面金额。缴款书已到账未清分金额的去重承载字段。
-    datatype: Decimal
-    custom_extensions:
-    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(face_amt_received_not_cleared,
-        paybook_collection_clearing.fpaycode)"}}'
-      vendor_name: DATUS
-  - expression:
-      dialects:
-      - dialect: ANSI_SQL
-        expression: MAX(CASE WHEN paybook_collection_clearing.fisclear = 2 THEN paybook_collection_clearing.ftotalamt
-          END)
-    name: face_amt_clearing_dedup
-    description: 固化字段(D-LOD fixed)：清分中行段（fisclear='2'）内按fpaycode去重的单票票面金额。缴款书清分中金额的去重承载字段。
-    datatype: Decimal
-    custom_extensions:
-    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(face_amt_clearing_ing,
-        paybook_collection_clearing.fpaycode)"}}'
-      vendor_name: DATUS
-  - expression:
-      dialects:
-      - dialect: ANSI_SQL
-        expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '2' THEN paybook_collection_clearing.ftotalamt
-          END)
-    name: face_amt_voided_dedup
-    description: 固化字段(D-LOD fixed)：已作废行段（fstate='2'）内按fpaycode去重的单票票面金额。缴款书作废金额的去重承载字段。
-    datatype: Decimal
-    custom_extensions:
-    - data: '{"v":"1.14","requires":["lod"],"is_dimension":false,"lod":{"expr":"fixed(face_amt_voided,
-        paybook_collection_clearing.fpaycode)"}}'
-      vendor_name: DATUS
 - name: special_account_income
   source: SELECT fpaycode, fid, fcollectid, ftransno, fimamt, fbgtstyle, frecfundsnaturecode,
     frecfundsnaturename, fbustype, fpaychannel, fpaymentchannel, funits, frecagenidcode,
@@ -1373,11 +1278,10 @@ datasets:
     name: fincomestatus
     description: 收入状态。0未写收入/1已写国库收入。
     datatype: String
-description: 福建非税收缴与国库收入语义模型（fujian1127）。三数据集：收缴清分（缴款书宽表全量）、专户代收收入（缴款书宽表行段，收缴清分的行级子集）、国库收入（缴库宽表全量）；数据集一↔数据集三按三键对齐声明（D-CONFORM
-  many_to_many，仅声明不落表）。金额口径：一/二集=fimamt（清分明细粒度），三集=famt（缴库拆分行粒度），不得混加；关联查询金额一律用收缴清分侧fimamt。
+description: 福建非税收缴与国库收入语义模型（fujian1127）。三数据集：收缴清分（缴款书宽表全量）、专户代收收入（缴款书宽表行段，收缴清分的行级子集）、国库收入（缴库宽表全量）；数据集一↔数据集三按三键对齐（many_to_one行级外键join，组级一对一、行级多对一，组内Σfimamt=famt跨粒度对账恒等式，仅声明不落表）。金额口径：一/二集=fimamt（清分明细粒度），三集=famt（缴库拆分行粒度），不得混加；关联查询金额一律用收缴清分侧fimamt。
 ai_context:
   instructions: 业务时间线：缴款（收缴清分）→清分完成→去向二选一：专户/代收划拨（专户代收收入）或缴库（国库收入）。数据集二⊂数据集一为行级子集（行键(fpaycode,fid,fcollectid)相等），不建JOIN
-    relationship；数据集一↔数据集三按三键对齐(ftreasuryno,frecrgncode,fsubcode)=(ftransno,frecrgncode,fsubcode)，many_to_many，一致性边不逐行扇出，关联查询金额一律用收缴清分侧fimamt，收入时间轴可取国库侧ftransdate/fenterdate。
+    relationship；数据集一↔数据集三按三键对齐(ftreasuryno,frecrgncode,fsubcode)=(ftransno,frecrgncode,fsubcode)，many_to_one行级外键join（国库收入侧行键三键全局唯一，行保持join、行数与金额不扇出），关联查询金额一律用收缴清分侧fimamt，收入时间轴可取国库侧ftransdate/fenterdate。
   synonyms:
   - 非税收入
   - 非税收缴
@@ -1396,14 +1300,8 @@ relationships:
   - frecrgncode
   - fsubcode
   ai_context:
-    instructions: 三键对齐关系（00·规则4 / 04·关系总览）：收缴清分中 fbgtstyle='1' 的国库行（ftreasuryno 有值）与国库收入按
-      (ftreasuryno,frecrgncode,fsubcode)=(ftransno,frecrgncode,fsubcode) 对齐。2026-12
-      改判（04·关系总览）：由 D-CONFORM many_to_many 改判为 many_to_one，方向不变（收缴清分→国库收入）——d3 三键
-      (ftransno,frecrgncode,fsubcode) 全局唯一实测 365,091 行=365,091 键，组级一对一、行级多对一，行保持 join、金额不扇出（组内
-      Σfimamt=famt 跨粒度对账恒等式不变）。引擎按普通外键 join 自多侧（收缴清分）逐行关联一侧（国库收入），不扇出金额；关联查询时金额度量一律使用收缴清分侧
-      fimamt（行级原子金额，SUM直加），不使用缴库侧 famt；缴库侧事实（缴库日期、入库到账日期、缴库状态、收款国库、预算级次、征收机关）只在国库收入侧，收缴侧维度（项目、单位、资金性质、收入类别）只在收缴清分侧；收入时间轴可取国库收入侧
-      ftransdate（划库日期）/fenterdate（缴库到账日期）。数据集二（专户代收收入）与数据集三无对齐关系：专户/代收不经缴库，ftreasuryno
-      全空。
+    instructions: 三键对齐：收缴清分中资金管理方式fbgtstyle='1'（国库行，缴库凭证号ftreasuryno有值）的行与国库收入按 (ftreasuryno,frecrgncode,fsubcode)=(ftransno,frecrgncode,fsubcode)等值对齐，many_to_one——国库收入侧行键三键(ftransno,frecrgncode,fsubcode)全局唯一（实测
+      365,091行=365,091键），组级一对一、行级多对一；引擎自多侧（收缴清分）逐行关联一侧（国库收入），行保持join、行数与金额不扇出，组内Σfimamt(收缴清分侧)=famt为跨粒度对账恒等式。供经收缴侧维度查国库缴库侧事实：缴库侧事实（划库/入库到账日期、缴库状态、收款国库、预算级次、征收机关）只在国库收入侧，收缴侧维度（项目、单位、资金性质、收入类别）只在收缴清分侧；全口径收入金额（nontax_income_amount·全口径收入金额）国库段先在国库收入侧过滤到账、经本边回收缴清分取数（先过滤、后回取）。关联查询金额一律用收缴清分侧fimamt（行级原子金额、SUM直加），不用缴库侧famt（缴库拆分行粒度）。数据集二（专户代收收入）与国库收入无对齐关系：专户/代收不经缴库，ftreasuryno全空。
     synonyms:
     - 三键对齐
     - 缴库对齐
@@ -1419,10 +1317,10 @@ relationships:
   to_columns:
   - fenterdate
   ai_context:
-    instructions: 收入到账时间轴一致性边（D-CONFORM）：声明 d2.fenterdate（划拨到账）与 d3.fenterdate
-      （缴库到账·组级）为同一根收入到账时间轴，供 05#22 同比（pop，基准=05#21 compose）整体位移一年用。
-      永不逐行 join、金额不扇出；专户段/国库段仍各锚各的到账口径，不声明逐行业务配对（fenterdate 同名异位）。
-      删除 05#21/#22 时同步删除本边。
+    instructions: 收入到账时间轴一致性边：声明 special_account_income.fenterdate（专户/代收段·划拨到账日期）与
+      treasury_income.fenterdate（国库段·缴库到账日期，组级有值）为同一根收入到账时间轴，供非税收入金额（nontax_income_amount·全口径收入金额）及其同比指标按到账时间整体位移一个同比周期（上一年同期）使用。永不逐行
+      join、金额不扇出；专户段/国库段仍各锚各的到账口径，不声明逐行业务配对（两列同名异位）。删除 nontax_income_amount·全口径收入金额
+      及其同比指标时同步删除本边。
     synonyms:
     - 合计收入时间轴
     - 收入时间轴
@@ -1451,6 +1349,8 @@ relationships:
   - fsubname
   - fincomesortcode
   - fincomesortname
+  - frecfundsnaturecode
+  - frecfundsnaturename
   - fbustype
   - fpaychannel
   - fpaymentchannel
@@ -1471,18 +1371,21 @@ relationships:
   - fsubname
   - fincomesortcode
   - fincomesortname
+  - frecfundsnaturecode
+  - frecfundsnaturename
   - fbustype
   - fpaychannel
   - fpaymentchannel
   ai_context:
-    instructions: 收入收缴维度一致性边（D-CONFORM）：声明 d1（收缴清分）与 d2（专户代收收入）全部同名收缴侧业务维度
-      （收入单位 frecagenidcode／执收单位 fchgagencode+fchgagenname／预算单位 fchgbgtage*／主管部门 fchgfindeptid／执收区划
-      fchgrgn*／收入区划 frecrgn*／项目 fitemcode+fitemname／科目 fsubcode+fsubname／收入类别 fincomesort*／业务类型
-      fbustype／渠道 fpaychannel+fpaymentchannel）为同一组维度，每列对是一个独立合流类，供 05#21 按收缴侧任意维度切片分组用（引擎对
-      compose 分组要求维度合流）。物理依据：d2⊂d1 行级子集（行键 (fpaycode,fid,fcollectid) 相等、同一物理行），各列对取值逐行恒等。
-      永不逐行 join、金额不扇出，本边仅为维度同一性声明，不声明任何行级配对；时间轴合流另见 income_amount_enterdate_axis，
-      时间列（fdate/freceiveddate/fcleardate）不进本边；fbgtstyle 为段标识、ftransno 同名异义（值域 0 交集）、fitemidcode
-      两侧均 is_dimension=false，均不得加入。删除 05#21/#22 时同步删除本边；扩列仅限双方白名单同名业务维度（handbook/04 专节 6）。
+    instructions: 收入收缴维度一致性边：声明 paybook_collection_clearing（收缴清分）与 special_account_income（专户代收收入）各同名收缴侧业务维度列对（收入单位
+      frecagenidcode／执收单位 fchgagencode+fchgagenname／预算单位 fchgbgtagencode+fchgbgtagenname／主管部门
+      fchgfindeptid／执收区划 fchgrgncode+fchgrgnname／收入区划 frecrgncode+frecrgnname／项目 fitemcode+fitemname／科目
+      fsubcode+fsubname／收入类别 fincomesortcode+fincomesortname／收入资金性质 frecfundsnaturecode+frecfundsnaturename／业务类型 fbustype／渠道 fpaychannel+fpaymentchannel）为同一组维度，每列对是一个独立合流类，供非税收入金额（nontax_income_amount·全口径收入金额）及其分项查询按收缴侧任意维度切片分组（compose
+      指标按维度分组时要求两段维度合流）。物理依据：special_account_income 是 paybook_collection_clearing
+      的行级子集（行键 (fpaycode,fid,fcollectid) 相等、同一物理行），各列对取值逐行恒等。永不逐行 join、金额不扇出，本边仅为维度同一性声明、不声明任何行级配对；时间轴合流见
+      income_amount_enterdate_axis，时间列（fdate/freceiveddate/fcleardate）不进本边；fbgtstyle
+      为段标识、ftransno 同名异义（值域 0 交集）、fitemidcode 两侧均非分组维度，均不得加入；扩列仅限两侧数据集已有同名业务维度字段。删除
+      nontax_income_amount·全口径收入金额 及其同比指标时同步删除本边。
     synonyms:
     - 收入收缴维度轴
     - 收缴维度轴
@@ -1492,525 +1395,674 @@ relationships:
   - data: '{"v":"1.14","requires":["cardinality"],"cardinality":"many_to_many"}'
     vendor_name: DATUS
 metrics:
-- name: book_face_amt
-  description: 内部基准（非业务口径）：单票票面金额——同一fpaycode内ftotalamt恒定，MAX取每票值；作为D-LOD固化字段face_amt_per_book的base，供票面金额类指标按fpaycode去重求和。勿直接作业务口径使用。
+- name: paybook_face_amount_max
+  description: 缴款书票级金额（单票值）：一张缴款书的票面金额（ftotalamt），同一缴款书唯一码内恒定，取最大值即该票票面金额；本指标是缴款书票面金额（paybook_face_amount_sum）按票去重汇总的过滤基座，不单独作为业务金额使用。
+  datatype: Decimal
   expression:
     dialects:
-    - dialect: ANSI_SQL
+    - dialect: CLICKHOUSE
       expression: MAX(paybook_collection_clearing.ftotalamt)
-  datatype: Decimal
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"uid":"i9jxp59okor5r32g00871a0f"}'
-- name: book_item_amt
-  description: 内部基准（非业务口径）：单条明细金额——同一(fpaycode,fid)内famt恒定，MAX取每明细值；作为D-LOD固化字段item_amt_per_item的base，供明细金额类指标按(fpaycode,fid)去重求和。勿直接作业务口径使用。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: MAX(paybook_collection_clearing.famt)
-  datatype: Decimal
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"uid":"r8ry60d7h6j9nefn4hdd5m9p"}'
-- name: item_amt_on_receipt
-  description: 内部基准（非业务口径）：执收到账行段（05#4固化谓词 fisreceived·资金是否到账='1'）的单条明细金额基准；作为固化字段item_amt_on_receipt_dedup的base，承载执收到账金额（全口径）的固化谓词与(fpaycode,fid)去重。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: MAX(CASE WHEN paybook_collection_clearing.fisreceived = 1 THEN paybook_collection_clearing.famt
-        END)
-  datatype: Decimal
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","derive":{"type":"filter","base":"book_item_amt","where":"fisreceived
-      = 1"},"time_dimension":"freceiveddate","uid":"x9o27z6m34yaa0ltem9j50mb"}'
-- name: face_amt_state1
-  description: 内部基准（非业务口径）：正常未缴行段（05#11固化谓词 fstate·缴款书状态='1'）的单票票面金额基准；作为固化字段face_amt_unpaid_dedup的base，承载缴款书应缴未缴金额的固化谓词与fpaycode去重。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '1' THEN paybook_collection_clearing.ftotalamt
-        END)
-  datatype: Decimal
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","derive":{"type":"filter","base":"book_face_amt","where":"fstate
-      = ''1''"},"time_dimension":"ffilldate","uid":"fauzwb4x1dh59g8enww3a1ek"}'
-- name: face_amt_state3_not_received
-  description: 内部基准（非业务口径）：已缴款确认且资金未到账行段（05#12固化谓词 fstate='3'（已缴款确认）AND fisreceived·资金是否到账≠'1'，否定式、空值天然落入）的单票票面金额基准；作为固化字段face_amt_paid_unreceived_dedup的base。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '3' AND paybook_collection_clearing.fisreceived
-        <> 1 THEN paybook_collection_clearing.ftotalamt END)
-  datatype: Decimal
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","derive":{"type":"filter","base":"book_face_amt","where":"fstate
-      = ''3'' AND fisreceived <> 1"},"time_dimension":"ffilldate","uid":"h38hoxibxphrh2onf8lww0i1"}'
-- name: face_amt_received_not_cleared
-  description: 内部基准（非业务口径）：已到账未清分行段（05#13固化谓词 fisreceived='1' AND fisclear·是否清分≠'1'，含清分中'2'，否定式）的单票票面金额基准；作为固化字段face_amt_received_uncleared_dedup的base。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: MAX(CASE WHEN paybook_collection_clearing.fisreceived = 1 AND paybook_collection_clearing.fisclear
-        <> 1 THEN paybook_collection_clearing.ftotalamt END)
-  datatype: Decimal
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","derive":{"type":"filter","base":"book_face_amt","where":"fisreceived
-      = 1 AND fisclear <> 1"},"time_dimension":"ffilldate","uid":"u4m966j6muhzmwhgx26ep9ef"}'
-- name: face_amt_clearing_ing
-  description: 内部基准（非业务口径）：清分中行段（05#14固化谓词 fisclear='2'（清分中），为#13的子集）的单票票面金额基准；作为固化字段face_amt_clearing_dedup的base。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: MAX(CASE WHEN paybook_collection_clearing.fisclear = 2 THEN paybook_collection_clearing.ftotalamt
-        END)
-  datatype: Decimal
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","derive":{"type":"filter","base":"book_face_amt","where":"fisclear
-      = 2"},"time_dimension":"ffilldate","uid":"i4n5z5euc2ut7arvt4xti5wx"}'
-- name: face_amt_voided
-  description: 内部基准（非业务口径）：已作废行段（05#15固化谓词 fstate='2'（已作废））的单票票面金额基准；作为固化字段face_amt_voided_dedup的base。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: MAX(CASE WHEN paybook_collection_clearing.fstate = '2' THEN paybook_collection_clearing.ftotalamt
-        END)
-  datatype: Decimal
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","derive":{"type":"filter","base":"book_face_amt","where":"fstate
-      = ''2''"},"time_dimension":"ffilldate","uid":"hyyrebzib67kw3rmtf8cjjlp"}'
-- name: paybook_face_amount
-  description: 05清单#1·缴款书票面金额。统计值：SUM(ftotalamt 票面金额) 按 fpaycode 唯一码去重（每票计一次；明细行重复携带，直加会重复计）。固化谓词：无。时间轴：fdate·缴款确认日期。形态：base
-    基础时期型。近义词：票面金额／缴款书金额。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(paybook_collection_clearing.face_amt_per_book)
+    data: '{"v":"1.14","subject_path":["非税收入","缴款书","票面金额单票值"],"uid":"q8hkcwh0xt5wj2xwirqn9mb6"}'
+- name: paybook_face_amount_sum
+  description: 缴款书票级金额：统计公式=票面金额（ftotalamt）按缴款书唯一码（fpaycode）去重后求和，一张缴款书计一次；同一缴款书内ftotalamt恒定、在明细行上重复携带，禁止按行直接求和。行集=收缴清分全量，不分资金去向。同票各缴款明细金额之和=票面金额。未绑定时间锚（基础指标）。
   datatype: Decimal
   ai_context:
+    instructions: 单数据集聚合，无join、无扇出；去重按缴款书唯一码（公式内已固化）。给『开票金额/票面总额』类问题用。与缴款明细金额（明细级）、清分金额（行级）不得混加；去重度量仅存于基础指标层，环节指标一律用清分金额（paybook_clearing_amount）直加。
     synonyms:
     - 票面金额
     - 缴款书金额
-    instructions: 票面金额为票粒度度量：分组建议票级或票级属性维度（ffilldate、执收单位、执收区划等）；在明细级维度（fid/fcollectid/项目）下，同一票会在各匹配组各计一次票面，属按票去重口径的固有语义。时间锚固定为
-      fdate（缴款确认日期），不得换锚。
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收缴侧","缴款书票面"],"unit":"元","uid":"k5b6irwd6s7x36xmb9zylg1l"}'
-- name: paybook_item_amount
-  description: 05清单#2·缴款书明细金额。统计值：SUM(famt 明细金额) 按 (fpaycode,fid) 去重（每条明细计一次）。固化谓词：无。时间轴：fdate·缴款确认日期。形态：base
-    基础时期型。近义词：项目金额／明细金额。
+    - 开票金额
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(paybook_collection_clearing.item_amt_per_item)
+    - dialect: CLICKHOUSE
+      expression: SUM(MAX(paybook_collection_clearing.ftotalamt))
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","derive":{"type":"lod","expr":"sum(include(paybook_face_amount_max,
+      paybook_collection_clearing.fpaycode))"},"subject_path":["非税收入","缴款书","票面金额"],"unit":"元","uid":"e8wxhog132au0b3gf3hi9two"}'
+- name: paybook_clearing_amount
+  description: 清分行级金额：收缴清分宽表每行即一条清分记录（一条缴款书明细按清分规则分摊到某张汇总单上的一行），统计公式=清分明细金额（fimamt）按行直接求和；fimamt为行级原子金额、唯一可全表直加的金额，无需去重。行集=收缴清分全量（资金管理方式fbgtstyle
+    1国库/2专户/3代收全取），不分资金去向。专户/代收行段（fbgtstyle∈('2','3')且已清分）与本指标同源同值。未绑定时间锚（基础指标），按查询分组维度统计。
   datatype: Decimal
   ai_context:
+    instructions: 单数据集聚合，无join、无扇出。给『清分了多少、分入金额』类问题用；已缴款金额、执收到账金额、已清分金额等环节指标与本指标同基座、经固化谓词收窄行集。与缴款明细金额（paybook_detail_amount_sum·明细级）、缴款书票面金额（paybook_face_amount_sum·票级）是三种粒度、不得混加。
     synonyms:
-    - 项目金额
-    - 明细金额
-    instructions: 明细金额为(fpaycode,fid)明细粒度度量：分组建议明细级或票级属性维度；fcollectid（分入方）粒度下同一明细会在各分入组各计一次，属按明细去重口径的固有语义。与fimamt（清分行级直加）、famt缴库拆分行金额（国库口径）不得混加。时间锚固定为
-      fdate。
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收缴侧","缴款书明细"],"unit":"元","uid":"frvkjfrzhe4lpj9lxjv8bp1t"}'
-- name: paybook_count
-  description: 05清单#3·缴款书笔数。统计值：COUNT(DISTINCT fpaycode 唯一码)。固化谓词：无。时间轴：fdate·缴款确认日期。形态：base
-    基础时期型。近义词：缴款笔数／收费笔数。
+    - 分入金额
+    - 清分金额
+    - 清分行金额
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: COUNT(DISTINCT paybook_collection_clearing.fpaycode)
+    - dialect: CLICKHOUSE
+      expression: SUM(paybook_collection_clearing.fimamt)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","subject_path":["非税收入","清分","清分金额"],"unit":"元","uid":"r1w3ss16e7o4ra4tn5ftbdxh"}'
+- name: paybook_detail_amount_max
+  description: 缴款书明细级金额（单明细值）：一条缴款明细的明细金额（famt），按（缴款书唯一码fpaycode，明细主键fid）定位、同一明细各清分行上恒定，取最大值即该明细金额；本指标是缴款明细金额（paybook_detail_amount_sum）按明细去重汇总的过滤基座，不单独作为业务金额使用。
+  datatype: Decimal
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: MAX(paybook_collection_clearing.famt)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","subject_path":["非税收入","缴款明细","明细金额单明细值"],"uid":"l3492hy9mh0uqzgks05py2cz"}'
+- name: paybook_count
+  description: 缴款书张数：统计公式=按缴款书唯一码（fpaycode）去重计数，一笔缴款（同一缴款码）计1。行集=收缴清分全量（资金管理方式1国库/2专户/3代收全取）。与缴款明细笔数（paybook_detail_count·明细级）粒度不同、不得互加。未绑定时间锚（基础指标）。
   datatype: Integer
   ai_context:
+    instructions: 单数据集聚合，无join、无扇出；去重键=缴款书唯一码。给『多少笔/张缴款书、完成收费笔数』类问题用。
     synonyms:
-    - 缴款笔数
-    - 收费笔数
-    instructions: 按缴款书唯一码计数，一笔缴款一票计一。时间锚固定为 fdate。
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收缴侧","缴款书笔数"],"unit":"笔","uid":"z9z1fsg413pcrglkl7o5pk3z"}'
-- name: received_amount_full
-  description: '05清单#4·执收到账金额（全口径）。统计值：SUM(famt 明细金额) 按 (fpaycode,fid) 去重。固化谓词：fisreceived·资金是否到账=''1''。时间轴：freceiveddate·缴款到账日期（收缴口径）。形态：base
-    基础时期型。说明（05原文）：全口径收缴金额／全口径执收金额／全口径征收金额；「已收缴」（未限定到账与否）为互补双答词：与 #12 缴款书已缴未到账金额配对并列返回，各自标注口径与度量粒度（本指标明细粒度
-    famt，#12 缴款书粒度票面），禁止加总；上下文明确「到账」时单答本指标。'
+    - 缴款书张数
+    - 开票张数
+    - 完成收费笔数
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(paybook_collection_clearing.item_amt_on_receipt_dedup)
-  datatype: Decimal
-  ai_context:
-    synonyms:
-    - 全口径收缴金额
-    - 全口径执收金额
-    - 全口径征收金额
-    - 已收缴
-    instructions: 双答制：「已收缴」（未限定到账与否）为互补双答词，命中时与 paybook_paid_unreceived_amount（#12·缴款书已缴未到账金额）配对并列返回，各自标注口径与度量粒度（本指标明细粒度famt，#12缴款书粒度票面ftotalamt），禁止加总；上下文明确「到账」时单答本指标。时间锚固定为
-      freceiveddate（缴款到账日期·收缴口径），不得换锚。
+    - dialect: CLICKHOUSE
+      expression: count(DISTINCT paybook_collection_clearing.fpaycode)
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"freceiveddate","subject_path":["非税收入","收缴侧","执收到账"],"unit":"元","uid":"e91obov5y6b4d7avx9pm40vv"}'
-- ai_context:
-    instructions: 数据集二（专户代收收入）唯一收入度量=fimamt（行级直加），行段 fbgtstyle IN ('2','3') AND fisclear='1'
-      已固化在数据集来源内。时间锚固定为 fenterdate（划拨到账日期·专户代收口径），不得换锚。fenterdate 为空串的行是划转已发未到账行，模型表达式已用
-      nullIf 归 NULL：按时间粒度分组时落入引擎哨兵组 1970-01-01，不落入真实日期窗口。
+    data: '{"v":"1.14","subject_path":["非税收入","缴款书","缴款书笔数"],"unit":"笔","uid":"r60i0674016anfve5k87wfby"}'
+- name: paybook_detail_amount_sum
+  description: 缴款书明细级金额：统计公式=明细金额（famt）按（缴款书唯一码fpaycode，明细主键fid）去重后求和，一条缴款明细计一次；同一明细的各清分行上famt重复携带，禁止按行直接求和。按收费项目分项统计时即项目金额。同票各明细金额之和=缴款书票面金额（paybook_face_amount_sum）。行集=收缴清分全量。未绑定时间锚（基础指标）。
+  datatype: Decimal
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出；去重键=(缴款书唯一码，明细主键)。给按项目、单位、区划分项的『缴款金额』类问题用。与清分金额（paybook_clearing_amount·行级）、缴款书票面金额（paybook_face_amount_sum·票级）不得混加。
+    synonyms:
+    - 明细金额
+    - 项目金额
+    - 缴款明细金额
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(MAX(paybook_collection_clearing.famt))
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","derive":{"type":"lod","expr":"sum(include(paybook_detail_amount_max,
+      paybook_collection_clearing.fpaycode, paybook_collection_clearing.fid))"},"subject_path":["非税收入","缴款明细","明细金额"],"unit":"元","uid":"n4oc65mhiez3cbfi7xhur7co"}'
+- name: paybook_detail_count
+  description: 缴款书明细条数：统计公式=按（缴款书唯一码fpaycode，明细主键fid）去重计数，一条缴款明细计1，可按收费项目、执收单位、区划等维度分项。行集=收缴清分全量。与缴款书笔数（paybook_count·票级）粒度不同、不得互加。未绑定时间锚（基础指标）。
+  datatype: Integer
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出；去重键=(缴款书唯一码，明细主键)。给按项目统计笔数类问题用。
+    synonyms:
+    - 明细笔数
+    - 项目笔数
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: count(DISTINCT paybook_collection_clearing.fpaycode, paybook_collection_clearing.fid)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","subject_path":["非税收入","缴款明细","明细笔数"],"unit":"笔","uid":"v9ph9yv1l8uydmljb4qi1gsf"}'
+- name: treasury_transfer_amount
+  description: 缴库拆分行级金额：国库收入宽表一行=缴库凭证×分入区划×缴库科目的一笔独立金额，统计公式=缴库拆分行金额（famt）按行直接求和；famt为行级原子金额、缴库宽表唯一金额层级，无需去重。行集=缴库宽表全量。与清分金额（paybook_clearing_amount·缴款书宽表清分行粒度）是两种粒度的两种度量，不得混加；跨粒度核对按三键（缴库凭证号ftransno，分入区划编码frecrgncode，缴库科目编码fsubcode）组级对账：同组清分金额合计=本指标组内金额。未绑定时间锚（基础指标）。
+  datatype: Decimal
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出、不联表。给国库单集『缴库金额』类问题用；关联查询（收缴侧维度×缴库侧事实）金额一律用缴款书侧清分金额（paybook_clearing_amount），不用本指标跨表合计；全口径收入合计用非税收入金额（nontax_income_amount），不用本指标。
+    synonyms:
+    - 缴库金额
+    - 缴库收入
+    - 国库金额
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(treasury_income.famt)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","subject_path":["非税收入","缴库","缴库明细金额"],"unit":"元","uid":"sdj0d64io84but6fmmnpusjs"}'
+- name: treasury_transfer_count
+  description: 缴库拆分行条数：统计公式=按三键（缴库凭证号ftransno，分入区划编码frecrgncode，缴库科目编码fsubcode）去重计数；三键全局唯一，行数即笔数。行集=缴库宽表全量。未绑定时间锚（基础指标）。
+  datatype: Integer
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出；去重键=三键。给『缴库多少笔/条』类问题用。
+    synonyms:
+    - 缴库笔数
+    - 缴库行数
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: count(DISTINCT treasury_income.ftransno, treasury_income.frecrgncode,
+        treasury_income.fsubcode)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","subject_path":["非税收入","缴库","缴库明细笔数"],"unit":"笔","uid":"lnisivk0542zbi8voe2g2ry6"}'
+- name: special_account_clearing_amount
+  description: 专户/代收行段清分行级金额：统计公式=清分明细金额（fimamt）按行直接求和，行级原子、无需去重。行集=数据集二·专户代收收入（缴款书宽表行段：资金管理方式fbgtstyle∈('2','3')专户/代收
+    且 已清分fisclear=1），该行段已固化在数据集来源内，查询不必重复施加。与收缴清分数据集的清分金额（paybook_clearing_amount）同源同值（本数据集是其行级子集）。未绑定时间锚（基础指标）。
+  datatype: Decimal
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出。是专户代收收入金额（special_account_income_amount）与已划拨金额（special_account_transferred_amount）的过滤基座；专户/代收段唯一收入度量=fimamt，票面金额/明细金额不进本数据集。
+    synonyms:
+    - 专户代收清分金额
+    - 专户清分金额
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(special_account_income.fimamt)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","subject_path":["非税收入","专户代收","清分金额"],"unit":"元","uid":"bt10ps0iiyowm943jf1m6t6c"}'
+- name: paybook_paid_amount
+  description: 缴款完成环节金额（时期型）：统计公式=固化谓词（缴款书状态fstate='3'，即已缴款确认）收窄行集后，清分金额（paybook_clearing_amount·清分明细金额fimamt）直接求和；不分资金去向（国库行段与专户/代收行段均计）。时间锚=缴款确认日期（fdate，缴款书缴款日期）：按其落区间作时期统计，可同比。
+  datatype: Decimal
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出。时间锚fdate为宽表分区键、缴款类统计默认时间。与执收到账金额（paybook_received_amount·到账锚）、已清分金额（paybook_cleared_amount·清分锚）锚点不同即口径不同，不得混用。
+    synonyms:
+    - 已缴款
+    - 已执收
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.fstate = '3' THEN paybook_collection_clearing.fimamt
+        END)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.fdate","derive":{"type":"filter","base":"paybook_clearing_amount","where":"fstate
+      = ''3''"},"subject_path":["非税收入","环节·缴款","已缴款金额"],"unit":"元","uid":"clq9869mjs9ylsrh8z4c1nok"}'
+- name: paybook_received_amount
+  description: 缴款金额到账环节金额（收缴口径·时期型）：统计公式=固化谓词（缴款书状态fstate='3' 且 缴款资金已到账fisreceived=1，数值比较，Nullable数值禁写字符串'1'）收窄行集后，清分金额（paybook_clearing_amount）直接求和；不分资金去向。时间锚=缴款到账日期（freceiveddate，收缴口径银行回单到账，到账即记账）：按其落区间作时期统计，可同比。
+  datatype: Decimal
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出。问『收缴收入/执收收入/征收收入』按本指标（收缴口径，划拨前）；与全口径收入（nontax_income_amount·收入口径）同名不同径、不得互答。
+    synonyms:
+    - 缴款到账
+    - 收缴到账
+    - 收缴收入
+    - 执收收入
+    - 征收收入
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.fstate = '3' AND paybook_collection_clearing.fisreceived
+        = 1 THEN paybook_collection_clearing.fimamt END)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.freceiveddate","derive":{"type":"filter","base":"paybook_clearing_amount","where":"fstate
+      = ''3'' AND fisreceived = 1"},"subject_path":["非税收入","环节·缴款到账","执收到账金额"],"unit":"元","uid":"nkn4ysmosjchyhpljbn2kom5"}'
+- name: paybook_cleared_amount
+  description: 清分衔接点金额（时期型）：统计公式=固化谓词（缴款资金已到账fisreceived=1 且 已清分fisclear=1，均数值比较）收窄行集后，清分金额（paybook_clearing_amount）直接求和；不分资金去向。时间锚=清分日期（fcleardate，可入库口径，与是否清分、清分金额完全自洽）：按其落区间作时期统计，可同比；不承接记账/到账/入账问法。
+  datatype: Decimal
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出。已到账前提已并入谓词（fisreceived=1）。与已缴款金额（paybook_paid_amount）、执收到账金额（paybook_received_amount）锚点不同即口径不同。
+    synonyms:
+    - 已清分
+    - 清分完成
+    - 已分成
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.fisreceived = 1 AND paybook_collection_clearing.fisclear
+        = 1 THEN paybook_collection_clearing.fimamt END)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.fcleardate","derive":{"type":"filter","base":"paybook_clearing_amount","where":"fisreceived
+      = 1 AND fisclear = 1"},"subject_path":["非税收入","环节·清分","已清分金额"],"unit":"元","uid":"h18le0cgt31sp7kn2bf2qrrs"}'
+- name: special_account_transferred_amount
+  description: 划拨环节金额（限专户/代收段·时期型）：统计公式=固化谓词（已划转fistransfer='1' 且 划拨状态fstats='9'划拨成功）收窄行集后，专户代收清分金额（special_account_clearing_amount·fimamt）直接求和。行段=数据集二·专户代收收入（资金管理方式fbgtstyle∈('2','3')专户/代收
+    且 已清分fisclear=1），已固化在数据集来源内，谓词不再重复；已清分前提由状态硬关系保证（已划转⟹汇总单非空⟹已清分）。时间锚=划转日期（ftransdate，划拨时点，划拨状态'9'行全部有值）：按其落区间作时期统计，可同比。不含国库段（国库资金走缴库环节）。
+  datatype: Decimal
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出。判已划拨只用fistransfer，不得用fbgtstyle反推；fistransfer/fstats/fisenter仅在fbgtstyle∈('2','3')段有意义（国库行恒空串）。与已缴库金额（treasury_paid_amount·国库段划库锚）互斥分设。
+    synonyms:
+    - 已划拨
+    - 已划转
+    - 划拨完成
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN special_account_income.fistransfer = '1' AND special_account_income.fstats
+        = '9' THEN special_account_income.fimamt END)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"special_account_income.ftransdate","derive":{"type":"filter","base":"special_account_clearing_amount","where":"fistransfer
+      = ''1'' AND fstats = ''9''"},"subject_path":["非税收入","环节·划拨","已划拨金额"],"unit":"元","uid":"mbelo0bcpur19louofftpawj"}'
+- name: treasury_paid_amount
+  description: 缴库划库环节金额（限国库·时期型）：统计公式=固化谓词（缴库状态fstatus='9'即划库成功；镜像字段到账状态fenterstatus取一即可、不设重复判据）收窄行集后，缴库明细金额（treasury_transfer_amount·缴库拆分行金额famt）直接求和。时间锚=划库日期（ftransdate，缴库宽表划库过程时间，划库成功行全部有值）：按其落区间作时期统计，可同比。划库成功即到账，与缴库到账同判据双锚（到账锚=缴库到账日期fenterdate）。
+  datatype: Decimal
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出、不联表（缴库宽表五要素同表）。问『已缴库/已划库』按本指标；关联查询金额一律用缴款书侧清分金额（paybook_clearing_amount）；全口径收入合计用非税收入金额（nontax_income_amount）。
+    synonyms:
+    - 已缴库
+    - 已划库
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN treasury_income.fstatus = '9' THEN treasury_income.famt
+        END)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"treasury_income.ftransdate","derive":{"type":"filter","base":"treasury_transfer_amount","where":"fstatus
+      = ''9''"},"subject_path":["非税收入","环节·缴库","已缴库金额"],"unit":"元","uid":"hha0eqj2j75m5gvysgnw78pe"}'
+- name: special_account_income_amount
+  description: 专户/代收划拨到账完成的收入金额：统计公式=固化谓词（已划转fistransfer='1' 且 划拨到账fisenter='1'）收窄行集后，专户代收清分金额（special_account_clearing_amount·数据集二行段内fimamt）直接求和；专户/代收行段（fbgtstyle∈('2','3')且已清分）固化在数据集来源内。时间锚=划拨到账日期（fenterdate，专户代收口径到账即记账、收入主时间轴）。两种形态：按锚落区间=时期统计（可同比），不限区间=累计存量。
+  datatype: Decimal
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出。谓词不得用fbgtstyle反推已划拨（门控字段仅在专户/代收段有意义）；fisenter='1'⟹fstats='9'（到账必有划转成功）。不含国库段；全口径收入=非税收入金额（nontax_income_amount）=本指标+国库段收入金额（treasury_segment_income_amount）。
     synonyms:
     - 专户收入
     - 代收收入
     - 专户资金收入
     - 代收资金收入
+    - 专户代收划转到账金额
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN special_account_income.fistransfer = '1' AND special_account_income.fisenter
+        = '1' THEN special_account_income.fimamt END)
   custom_extensions:
-  - data: '{"v":"1.14","time_dimension":"fenterdate","subject_path":["非税收入","收入侧","专户代收"],"unit":"元","uid":"tlocrllio256qyuhobarj1av"}'
-    vendor_name: DATUS
-  datatype: Decimal
-  description: 05清单#5·专户代收收入金额。统计值：SUM(fimamt 清分明细金额·收入金额) 直加（行级原子金额，无需去重）。固化谓词：fisenter·划拨到账='1'。时间轴：fenterdate·划拨到账日期（专户代收口径）。形态：base
-    基础时期型。近义词：专户收入／代收收入／专户资金收入／代收资金收入。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(CASE WHEN special_account_income.fisenter = '1' THEN special_account_income.fimamt
-        END)
-  name: special_account_income_amount
-- ai_context:
-    instructions: 数据集三（国库收入）唯一收入度量=famt（缴库拆分行粒度，行级直加），与清分明细粒度 fimamt 不得混加；跨粒度核对只能经三键组级对账。时间锚固定为
-      fenterdate（缴库到账日期·国库口径），不得换锚；fenterdate 为空串的行是缴库未完成行，模型表达式已用 nullIf 归 NULL：按时间粒度分组时落入引擎哨兵组
-      1970-01-01，不落入真实日期窗口。
-    synonyms:
-    - 国库资金收入
-  custom_extensions:
-  - data: '{"v":"1.14","time_dimension":"fenterdate","subject_path":["非税收入","收入侧","国库收入"],"unit":"元","uid":"e2xzqoqtg16u7d7jb4l2wb98"}'
-    vendor_name: DATUS
-  datatype: Decimal
-  description: 05清单#6·国库收入金额。统计值：SUM(famt 缴库拆分行金额) 直加（行级原子金额，无需去重）。固化谓词：fenterstatus·到账状态='1'。时间轴：fenterdate·缴库到账日期（国库口径）。形态：base
-    基础时期型。近义词：国库资金收入。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(CASE WHEN treasury_income.fenterstatus = '1' THEN treasury_income.famt
-        END)
-  name: treasury_income_amount
-- name: paybook_unpaid_amount
-  description: 05清单#11·缴款书应缴未缴金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fstate·缴款书状态='1'（正常未缴）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base
-    状态快照型。说明（05原文）：收缴侧——开了票未缴款；近义词 应缴未缴金额（产品点名，含张数条）；「有效期＞当前日期」为问数时动态过滤，不入固化谓词。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(paybook_collection_clearing.face_amt_unpaid_dedup)
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"special_account_income.fenterdate","derive":{"type":"filter","base":"special_account_clearing_amount","where":"fistransfer
+      = ''1'' AND fisenter = ''1''"},"subject_path":["非税收入","收入总量","专户代收收入金额"],"unit":"元","uid":"qlmhv7fy6giekop8jmjx0x4m"}'
+- name: treasury_segment_income_amount
+  description: 国库段到账收入的缴款侧金额：统计公式=固化谓词（缴款书宽表国库行：资金管理方式fbgtstyle='1' 且 缴库凭证号ftreasuryno非空，且经三键对齐关联的国库收入侧行缴库状态fstatus='9'划库成功到账——先在国库收入侧过滤到账、后回收缴清分行取数）收窄行集后，清分金额（paybook_clearing_amount·缴款侧fimamt）直接求和；金额一律用缴款侧清分金额，不用缴库侧缴库拆分行金额（famt）。时间锚=国库收入侧缴库到账日期（treasury_income.fenterdate，组级：缴款书宽表国库行的到账日期恒为空，同一对齐组各行锚同一到账日期）。
   datatype: Decimal
   ai_context:
+    instructions: 经三键对齐关系（many_to_one）逐行关联国库收入侧，组内多行清分行对一条缴库行、金额不扇出；关联查询分组维度用收缴侧字段（收入区划/收入单位/项目/科目/收入资金性质等）。专户/代收段不经缴库（ftreasuryno恒空），与本指标天然互斥。全口径收入=非税收入金额（nontax_income_amount）=专户代收收入金额（special_account_income_amount）+本指标。
+    synonyms:
+    - 国库段收入
+    - 国库收入缴款侧
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.fbgtstyle = '1' AND paybook_collection_clearing.ftreasuryno
+        != '' AND treasury_income.fstatus = '9' THEN paybook_collection_clearing.fimamt
+        END)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"treasury_income.fenterdate","derive":{"type":"filter","base":"paybook_clearing_amount","where":"paybook_collection_clearing.fbgtstyle
+      = ''1'' AND paybook_collection_clearing.ftreasuryno != '''' AND treasury_income.fstatus
+      = ''9''"},"subject_path":["非税收入","收入总量","国库段收入金额"],"unit":"元","uid":"k7bolbr0lbj0q44m9lbnnzf0"}'
+- name: nontax_income_amount
+  description: 全口径收入金额（收入口径·时期型）：清分后资金去向二选一、两段相加——专户/代收段=专户代收收入金额（special_account_income_amount：已划转且划拨到账，锚划拨到账日期）；国库段=国库段收入金额（treasury_segment_income_amount：缴库状态'9'到账经三键对齐回收缴侧，锚缴库到账日期）。统计公式=两段均为缴款书宽表清分明细金额（fimamt）直接求和后相加；缴库侧缴库拆分行金额（famt）仅作单集统计与组级对账，不进合计。时间锚=到账日期（各表：专户/代收段=划拨到账日期，国库段=缴库到账日期，同一根收入到账时间轴）。不含退付。
+  datatype: Decimal
+  ai_context:
+    instructions: compose两段可分项并列、可合成单一总量。按收缴侧维度（收入区划/收入单位/执收单位/项目/科目/收入资金性质/业务类型/渠道）切片时两段维度经一致性边合流；按到账时间统计时两段各锚各的到账日期（时间轴一致）。问『收入/全口径收入/收入总额』（未加限定词）一律按本指标；与执收到账金额（paybook_received_amount·收缴口径）同名不同径。
+    synonyms:
+    - 全口径收入
+    - 收入总额
+    - 实际收入
+    - 实收
+    - 划拨收入
+    - 汇总收入
+    - 清分收入
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: coalesce(SUM(CASE WHEN special_account_income.fistransfer = '1'
+        AND special_account_income.fisenter = '1' THEN special_account_income.fimamt
+        END), 0) + coalesce(SUM(CASE WHEN paybook_collection_clearing.fbgtstyle =
+        '1' AND paybook_collection_clearing.ftreasuryno != '' AND treasury_income.fstatus
+        = '9' THEN paybook_collection_clearing.fimamt END), 0)
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","derive":{"type":"compose","expr":"special_account_income_amount
+      + treasury_segment_income_amount","fill":0},"subject_path":["非税收入","收入总量","非税收入金额"],"unit":"元","uid":"k97fr3ejn0upemsn7u7lb9s3"}'
+- name: paybook_unpaid_amount
+  description: 缴款书应缴未缴金额（状态快照型·存量）：统计公式=固化谓词（缴款书已开具 ffilldate≠''，缴款书状态 fstate='1'
+    正常未缴，未清分 fisclear≠1 数值比较）收窄行集后，清分金额（fimamt）按行直接求和。完整业务判据另含动态条件——有效期晚于当前日期（feffdate＞当前日期），问数时施加、不入固化谓词；feffdate
+    空串视同未过期、归本指标。与缴款书过期未缴款金额（paybook_expired_unpaid_amount）按有效期动态互补（本指标 feffdate＞当前日期，对
+    NOT(feffdate＞当前日期) 且 feffdate≠''），两指标行集合取为空。时间锚=缴款书开具日期（ffilldate，开票圈期）：存量不可回溯，仅作归因、不作时期圈定，无同比。可按业务类型（fbustype：1直缴/2汇缴）分项；配套笔数=缴款书张数（paybook_count·按缴款书唯一码
+    fpaycode 去重计数）同判据。空集前提：实测（2026-12-08）缴款书宽表全量 4,718,152 行均为 fstate='3' 且 fisclear=1，未缴款行（fstate='1'）当前不落表，本点位为空集——判据保留，度量按清分金额
+    fimamt 预置。回退条款：若未来未清分行落表，其 fimamt 无值（fimamt 与 fisclear 完全同步），届时本指标须回退为缴款明细金额（famt）按（fpaycode，fid）去重求和。前提依赖两条不变式：fstate='1'
+    且 fisclear=1 应为 0 行、fstate='3' 且 fimamt 零/空应为 0 行——前提一破，按 fimamt 统一度量会漏计。
+  datatype: Decimal
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.ffilldate != '' AND paybook_collection_clearing.fstate
+        = '1' AND paybook_collection_clearing.fisclear != 1 THEN paybook_collection_clearing.fimamt
+        END)
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出。给『开了票还没缴的钱』类问题用；问数时按 feffdate 与当前日期比较动态圈定（feffdate
+      空串归本指标）。与缴款书过期未缴款金额（paybook_expired_unpaid_amount）动态互补，两项相加=未缴款存量（fstate='1'
+      全部）。
     synonyms:
     - 应缴未缴金额
-    instructions: 状态快照型：以状态标志位取指定值为行集条件，统计查询时点处于该状态的票面存量；不可回溯、无同比。cohort 时间锚固定为 ffilldate（缴款书开具日期），按开票cohort分组/过滤，不得换锚。「有效期＞当前日期」（如
-      feffdate＞当前日期）为问数时动态过滤，在查询where施加，不入固化谓词。近义词含张数条问法时金额按本口径答，张数另答。
+    - 应缴未缴
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"ffilldate","subject_path":["非税收入","收缴侧","缴款书状态存量"],"unit":"元","uid":"hkz2z5kc62e2pldr2v6ikw76"}'
-- name: paybook_paid_unreceived_amount
-  description: '05清单#12·缴款书已缴未到账金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fstate=''3''（已缴款确认）AND
-    fisreceived·资金是否到账≠''1''（否定式，空值天然落入）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base 状态快照型。说明（05原文）：收缴侧——缴款确认了、钱没到；近义词
-    已缴未到账金额（fisreceived 银行口径）。双答制（05 #4 说明原文）：「已收缴」（未限定到账与否）为互补双答词：与 #4 执收到账金额（全口径）配对并列返回，各自标注口径与度量粒度（本指标缴款书粒度票面，#4
-    明细粒度 famt），禁止加总。'
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.ffilldate","derive":{"type":"filter","base":"paybook_clearing_amount","where":"ffilldate
+      != '''' AND fstate = ''1'' AND fisclear != 1"},"subject_path":["非税收入","点位·存量","应缴未缴金额"],"unit":"元","uid":"umiw5vz93qvpvgiq7qzgzh67"}'
+- name: paybook_expired_unpaid_amount
+  description: 缴款书过期未缴款金额（状态快照型·存量）：统计公式=固化谓词（缴款书已开具 ffilldate≠''，缴款书状态 fstate='1'
+    正常未缴，未清分 fisclear≠1 数值比较，且有效期已填 feffdate≠''——显式排除空值行）收窄行集后，清分金额（fimamt）按行直接求和。完整业务判据另含动态条件——有效期不晚于当前日期（NOT(feffdate＞当前日期)），问数时施加、不入固化谓词；feffdate
+    空串视同未过期、归缴款书应缴未缴金额（paybook_unpaid_amount）。与 paybook_unpaid_amount·缴款书应缴未缴金额按有效期动态互补，两指标行集合取为空。时间锚=缴款书开具日期（ffilldate，开票圈期）：存量不可回溯，仅作归因、不作时期圈定，无同比。可按业务类型（fbustype：1直缴/2汇缴）分项；配套笔数=缴款书张数（paybook_count·按缴款书唯一码
+    fpaycode 去重计数）同判据。空集前提：实测（2026-12-08）缴款书宽表全量 4,718,152 行均为 fstate='3' 且 fisclear=1，未缴款行当前不落表，本点位为空集——判据保留，度量按清分金额
+    fimamt 预置。回退条款：若未来未清分行落表，其 fimamt 无值（fimamt 与 fisclear 完全同步），届时本指标须回退为缴款明细金额（famt）按（fpaycode，fid）去重求和。前提依赖两条不变式：fstate='1'
+    且 fisclear=1 应为 0 行、fstate='3' 且 fimamt 零/空应为 0 行——前提一破，按 fimamt 统一度量会漏计。
+  datatype: Decimal
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(paybook_collection_clearing.face_amt_paid_unreceived_dedup)
-  datatype: Decimal
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.ffilldate != '' AND paybook_collection_clearing.fstate
+        = '1' AND paybook_collection_clearing.fisclear != 1 AND paybook_collection_clearing.feffdate
+        != '' THEN paybook_collection_clearing.fimamt END)
   ai_context:
+    instructions: 单数据集聚合，无join、无扇出。给『开了票过期还没缴的钱』类问题用（问数时按 feffdate 与当前日期比较动态圈定）；『开票未缴款』狭义指本指标。与缴款书应缴未缴金额（paybook_unpaid_amount）动态互补，两项相加=未缴款存量（fstate='1'
+      全部）。
+    synonyms:
+    - 过期未缴款金额
+    - 过期未缴款
+    - 开票未缴款
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.ffilldate","derive":{"type":"filter","base":"paybook_clearing_amount","where":"ffilldate
+      != '''' AND fstate = ''1'' AND fisclear != 1 AND feffdate != ''''"},"subject_path":["非税收入","点位·存量","过期未缴款金额"],"unit":"元","uid":"tkd9zuijcyfn1x8cqceskdaz"}'
+- name: paybook_void_amount
+  description: 缴款书作废金额（状态快照型·存量）：统计公式=固化谓词（缴款书已开具 ffilldate≠''，缴款书状态 fstate='2' 已作废）收窄行集后，清分金额（fimamt）按行直接求和。作废书与正常未缴（fstate='1'）、已缴款确认（fstate='3'）各点位按缴款书状态等值划分、行集合取为空。时间锚=缴款书开具日期（ffilldate，开票圈期）：存量不可回溯，仅作归因、不作时期圈定，无同比。可按业务类型（fbustype：1直缴/2汇缴）分项；配套笔数=缴款书张数（paybook_count·按缴款书唯一码
+    fpaycode 去重计数）同判据。空集前提：实测（2026-12-08）缴款书宽表全量 4,718,152 行均为 fstate='3' 且 fisclear=1，作废行（fstate='2'）当前不落表，本点位为空集——判据保留，度量按清分金额
+    fimamt 预置。回退条款：若未来作废行落表，其 fimamt 无值（fimamt 与 fisclear 完全同步），届时本指标须回退为缴款明细金额（famt）按（fpaycode，fid）去重求和。前提依赖两条不变式：fstate='1'
+    且 fisclear=1 应为 0 行、fstate='3' 且 fimamt 零/空应为 0 行——前提一破，按 fimamt 统一度量会漏计。
+  datatype: Decimal
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.ffilldate != '' AND paybook_collection_clearing.fstate
+        = '2' THEN paybook_collection_clearing.fimamt END)
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出。给『作废的票还挂多少金额』类问题用。与未缴款两点位（缴款书应缴未缴金额/缴款书过期未缴款金额）按
+      fstate 区分。
+    synonyms:
+    - 作废存量金额
+    - 作废书金额
+    - 作废金额
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.ffilldate","derive":{"type":"filter","base":"paybook_clearing_amount","where":"ffilldate
+      != '''' AND fstate = ''2''"},"subject_path":["非税收入","点位·存量","作废金额"],"unit":"元","uid":"z3n8tjnorh69qrflcswsdqim"}'
+- name: paybook_paid_not_received_amount
+  description: 缴款书已缴未到账金额（状态快照型·存量）：统计公式=固化谓词（缴款书状态 fstate='3' 已缴款确认，缴款资金未到账 fisreceived≠1
+    数值比较，未清分 fisclear≠1 数值比较）收窄行集后，清分金额（fimamt）按行直接求和；不分资金去向（专户/代收行与国库行均计）。与缴款书已到账未清分金额（paybook_received_uncleared_amount）按到账标志等值划分（fisreceived≠1
+    对 =1），两指标行集合取为空。时间锚=缴款确认日期（fdate，缴款书缴款日期）：存量不可回溯，仅作归因、不作时期圈定，无同比。配套笔数=缴款书张数（paybook_count·按缴款书唯一码
+    fpaycode 去重计数）同判据。空集前提：实测（2026-12-08）缴款书宽表全量 4,718,152 行均为 fstate='3' 且 fisclear=1，未清分行（fisclear≠1）当前不落表，本点位为空集——判据保留，度量按清分金额
+    fimamt 预置。回退条款：若未来未清分行落表，其 fimamt 无值（fimamt 与 fisclear 完全同步），届时本指标须回退为缴款明细金额（famt）按（fpaycode，fid）去重求和。前提依赖两条不变式：fstate='1'
+    且 fisclear=1 应为 0 行、fstate='3' 且 fimamt 零/空应为 0 行——前提一破，按 fimamt 统一度量会漏计。
+  datatype: Decimal
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.fstate = '3' AND paybook_collection_clearing.fisreceived
+        != 1 AND paybook_collection_clearing.fisclear != 1 THEN paybook_collection_clearing.fimamt
+        END)
+  ai_context:
+    instructions: 单数据集聚合，无join、无扇出。给『缴了款钱还没到账』类问题用；『已收缴』为双答问法：与执收到账金额（paybook_received_amount·缴款金额到账环节）并列回答、不相加不单选，本指标是其存量补片。
     synonyms:
     - 已缴未到账金额
-    - 已收缴
-    instructions: 状态快照型：统计查询时点已缴款确认、资金未到账（fisreceived 银行口径）的票面存量；不可回溯、无同比。cohort 时间锚固定为
-      ffilldate。双答制：「已收缴」为互补双答词，命中时与 received_amount_full（#4·执收到账金额（全口径））配对并列返回，各自标注口径与度量粒度（本指标缴款书粒度票面ftotalamt，#4明细粒度famt），禁止加总。
+    - 已缴未到账
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"ffilldate","subject_path":["非税收入","收缴侧","缴款书状态存量"],"unit":"元","uid":"t8st0kt74bz1lhku0kxe2jj7"}'
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.fdate","derive":{"type":"filter","base":"paybook_clearing_amount","where":"fstate
+      = ''3'' AND fisreceived != 1 AND fisclear != 1"},"subject_path":["非税收入","点位·存量","已缴未到账金额"],"unit":"元","uid":"ge5tvmwl8aj4wal0s2noqt2x"}'
 - name: paybook_received_uncleared_amount
-  description: 05清单#13·缴款书已到账未清分金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fisreceived='1'
-    AND fisclear·是否清分≠'1'（否定式，含清分中'2'，空值天然落入）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base
-    状态快照型。说明（05原文）：收缴侧——缴款待清分（含清分中 '2'）；近义词 已到账未清分金额。
+  description: 缴款书已到账未清分金额（状态快照型·存量）：统计公式=固化谓词（缴款书状态 fstate='3' 已缴款确认，缴款资金已到账 fisreceived=1
+    数值比较，未清分 fisclear=0）收窄行集后，清分金额（fimamt）按行直接求和。与缴款书清分中金额（paybook_clearing_in_progress_amount，fisclear=2）按清分标志等值划分、两指标行集合取为空；业务口径『已到账未完成清分』=本指标+缴款书清分中金额。时间锚=缴款到账日期（freceiveddate，收缴口径银行到账）：存量不可回溯，仅作归因、不作时期圈定，无同比。空集前提：实测（2026-12-08）缴款书宽表全量
+    4,718,152 行均为 fstate='3' 且 fisclear=1，未清分行（fisclear=0）当前不落表，本点位为空集——判据保留，度量按清分金额
+    fimamt 预置。回退条款：若未来未清分行落表，其 fimamt 无值（fimamt 与 fisclear 完全同步），届时本指标须回退为缴款明细金额（famt）按（fpaycode，fid）去重求和。前提依赖两条不变式：fstate='1'
+    且 fisclear=1 应为 0 行、fstate='3' 且 fimamt 零/空应为 0 行——前提一破，按 fimamt 统一度量会漏计。
+  datatype: Decimal
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(paybook_collection_clearing.face_amt_received_uncleared_dedup)
-  datatype: Decimal
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.fstate = '3' AND paybook_collection_clearing.fisreceived
+        = 1 AND paybook_collection_clearing.fisclear = 0 THEN paybook_collection_clearing.fimamt
+        END)
   ai_context:
+    instructions: 单数据集聚合，无join、无扇出。给『钱到了还没清分』类问题用；与缴款书清分中金额（paybook_clearing_in_progress_amount）合起来=已到账未完成清分。
     synonyms:
     - 已到账未清分金额
-    - 缴款待清分
-    instructions: 状态快照型：统计查询时点已到账、清分未完成（含清分中）的票面存量；不可回溯、无同比。cohort 时间锚固定为 ffilldate。切片关系：#14（清分中
-      fisclear='2'）是本指标的子集，两切片谓词按05原文固化、有包含关系，相加时注意不重复计。
+    - 缴款待清分金额
+    - 已到账未清分
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"ffilldate","subject_path":["非税收入","收缴侧","缴款书状态存量"],"unit":"元","uid":"mryu0w64ovfdurr9em1z7jlx"}'
-- name: paybook_clearing_amount
-  description: 05清单#14·缴款书清分中金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fisclear='2'（清分中）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base
-    状态快照型。说明（05原文）：收缴侧——清分处理中（13 的子集）；近义词 清分中金额。
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.freceiveddate","derive":{"type":"filter","base":"paybook_clearing_amount","where":"fstate
+      = ''3'' AND fisreceived = 1 AND fisclear = 0"},"subject_path":["非税收入","点位·存量","已到账未清分金额"],"unit":"元","uid":"lkm1ggx7hhye2zr8zdrgltj9"}'
+- name: paybook_clearing_in_progress_amount
+  description: 缴款书清分中金额（状态快照型·存量，细分用）：统计公式=固化谓词（缴款书状态 fstate='3' 已缴款确认，缴款资金已到账 fisreceived=1
+    数值比较，清分中 fisclear=2）收窄行集后，清分金额（fimamt）按行直接求和。与缴款书已到账未清分金额（paybook_received_uncleared_amount，fisclear=0）按清分标志等值划分、两指标行集合取为空；本指标是『已到账未完成清分』中清分进行中的细分片，单独使用、不与其他指标并列相加。时间锚=缴款到账日期（freceiveddate，收缴口径银行到账）：存量不可回溯，仅作归因、不作时期圈定，无同比。空集前提：实测（2026-12-08）缴款书宽表全量
+    4,718,152 行均为 fstate='3' 且 fisclear=1，清分中行（fisclear=2）当前不落表，本点位为空集——判据保留，度量按清分金额
+    fimamt 预置。回退条款：若未来未清分行落表，其 fimamt 无值（fimamt 与 fisclear 完全同步），届时本指标须回退为缴款明细金额（famt）按（fpaycode，fid）去重求和。前提依赖两条不变式：fstate='1'
+    且 fisclear=1 应为 0 行、fstate='3' 且 fimamt 零/空应为 0 行——前提一破，按 fimamt 统一度量会漏计。
+  datatype: Decimal
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(paybook_collection_clearing.face_amt_clearing_dedup)
-  datatype: Decimal
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.fstate = '3' AND paybook_collection_clearing.fisreceived
+        = 1 AND paybook_collection_clearing.fisclear = 2 THEN paybook_collection_clearing.fimamt
+        END)
   ai_context:
+    instructions: 单数据集聚合，无join、无扇出。给『清分进行中的钱』细分问题用；细分片，不与其他点位指标并列相加。
     synonyms:
     - 清分中金额
-    instructions: 状态快照型：统计查询时点清分处理中的票面存量；为#13（已到账未清分）的子集切片；不可回溯、无同比。cohort 时间锚固定为
-      ffilldate。
+    - 清分中
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"ffilldate","subject_path":["非税收入","收缴侧","缴款书状态存量"],"unit":"元","uid":"tbrpubnrk5lcvgqdzqyn2ty8"}'
-- name: paybook_voided_amount
-  description: 05清单#15·缴款书作废金额（状态快照型）。统计值：同#1 SUM(ftotalamt 票面金额) 按 fpaycode 去重。固化谓词：fstate='2'（已作废）。时间轴：ffilldate·缴款书开具日期（cohort）。形态：base
-    状态快照型。说明（05原文）：收缴侧——作废存量；近义词 作废书金额。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(paybook_collection_clearing.face_amt_voided_dedup)
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.freceiveddate","derive":{"type":"filter","base":"paybook_clearing_amount","where":"fstate
+      = ''3'' AND fisreceived = 1 AND fisclear = 2"},"subject_path":["非税收入","点位·存量","清分中金额"],"unit":"元","uid":"cjero270crx5vqovv1yizlib"}'
+- name: special_account_transfer_success_unentered_amount
+  description: 专户划转成功未到账金额（状态快照型·存量）：统计公式=固化谓词（已划转 fistransfer='1'，划拨到账未完成 fisenter='0'
+    等值正写、不用空串，划拨状态 fstats='9' 划转成功）收窄行集后，专户代收清分金额（special_account_clearing_amount·行段内
+    fimamt）按行直接求和。行段=专户/代收（fbgtstyle∈('2','3') 且 已清分 fisclear=1），已固化在数据集来源内；fistransfer/fstats/fisenter
+    为门控字段、仅在专户/代收段有意义（国库行恒空串），判已划拨只用 fistransfer、不得用 fbgtstyle 反推。与专户划转失败金额（special_account_transfer_failed_amount，fstats='7'）按划拨状态等值划分、两指标行集合取为空；两者是已划拨未到账按
+    fstats 的互斥细分，划转处理中（fstats='1'）未单设指标。时间锚=划转日期（ftransdate，fstats='9' 行全部有值）：存量不可回溯，仅作归因、不作时期圈定，无同比。
   datatype: Decimal
-  ai_context:
-    synonyms:
-    - 作废书金额
-    instructions: 状态快照型：统计查询时点已作废的票面存量；不可回溯、无同比。cohort 时间锚固定为 ffilldate。
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"ffilldate","subject_path":["非税收入","收缴侧","缴款书状态存量"],"unit":"元","uid":"d6pmgxp01kch74r7sgreqm0k"}'
-- name: special_account_pending_transfer_amount
-  description: 05清单#16·专户待划转金额（状态快照型）。统计值：同#5 SUM(fimamt 清分明细金额·收入金额) 直加。固化谓词：fistransfer·是否划转=''（空串=未划转，无
-    '0' 取值）。时间轴：fdate·缴款确认日期（cohort）。形态：base 状态快照型。说明（05原文）：收入侧·专户段——已清分、未发起划转；近义词
-    待划转金额。
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(CASE WHEN special_account_income.fistransfer = '' THEN special_account_income.fimamt
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN special_account_income.fistransfer = '1' AND special_account_income.fisenter
+        = '0' AND special_account_income.fstats = '9' THEN special_account_income.fimamt
         END)
-  datatype: Decimal
   ai_context:
+    instructions: 单数据集聚合，无join、无扇出。给『划转成功了钱还没到账』类问题用；fenterdate 空值⟺fisenter='0'（未到账行）。与专户划转失败金额（special_account_transfer_failed_amount）、专户代收收入金额（special_account_income_amount，fisenter='1'）互斥。
     synonyms:
-    - 待划转金额
-    instructions: 状态快照型（收入侧·专户段）：统计查询时点已清分、未发起划转的收入存量；不可回溯、无同比。cohort 时间锚固定为 fdate（缴款确认日期）。行段
-      fbgtstyle IN ('2','3') AND fisclear='1' 已固化在数据集来源内。
+    - 已划转未到账金额
+    - 划转成功未到账
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收入侧","专户划转状态存量"],"unit":"元","uid":"g76pjw8mxmiubl97c57ex1sz"}'
+    data: '{"v":"1.14","time_dimension":"special_account_income.ftransdate","derive":{"type":"filter","base":"special_account_clearing_amount","where":"fistransfer
+      = ''1'' AND fisenter = ''0'' AND fstats = ''9''"},"subject_path":["非税收入","点位·存量","划转成功未到账金额"],"unit":"元","uid":"p4f11jf57qnsx5zcm7wkbn13"}'
 - name: special_account_transfer_failed_amount
-  description: 05清单#17·专户划转失败金额（状态快照型）。统计值：同#5 SUM(fimamt 清分明细金额·收入金额) 直加。固化谓词：fstats·划拨状态='7'（划转失败）。时间轴：fdate·缴款确认日期（cohort）。形态：base
-    状态快照型。说明（05原文）：收入侧·专户段——异常待处理；近义词 划转失败金额。
+  description: 专户划转失败金额（状态快照型·存量，异常单列）：统计公式=固化谓词（已划转 fistransfer='1'，划拨到账未完成 fisenter='0'
+    等值正写，划拨状态 fstats='7' 划转失败）收窄行集后，专户代收清分金额（special_account_clearing_amount·行段内 fimamt）按行直接求和。行段=专户/代收（fbgtstyle∈('2','3')
+    且 已清分 fisclear=1），已固化在数据集来源内；fistransfer/fstats/fisenter 为门控字段、仅在专户/代收段有意义（国库行恒空串），判已划拨只用
+    fistransfer、不得用 fbgtstyle 反推。与专户划转成功未到账金额（special_account_transfer_success_unentered_amount，fstats='9'）按划拨状态等值划分、两指标行集合取为空；两者是已划拨未到账按
+    fstats 的互斥细分，划转处理中（fstats='1'）未单设指标。无时间锚（失败片异常单列，不按时间统计、无归因锚、无同比）。
+  datatype: Decimal
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(CASE WHEN special_account_income.fstats = '7' THEN special_account_income.fimamt
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN special_account_income.fistransfer = '1' AND special_account_income.fisenter
+        = '0' AND special_account_income.fstats = '7' THEN special_account_income.fimamt
         END)
-  datatype: Decimal
   ai_context:
+    instructions: 单数据集聚合，无join、无扇出。异常单列指标：给『划转失败挂账金额』类问题用；不与划转成功未到账/已到账指标相加，仅作异常监控。
     synonyms:
     - 划转失败金额
-    instructions: 状态快照型（收入侧·专户段）：统计查询时点划转失败、异常待处理的收入存量；不可回溯、无同比。cohort 时间锚固定为 fdate。
+    - 划转失败
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收入侧","专户划转状态存量"],"unit":"元","uid":"pf9j65jj13u2sq5hwplt3x5d"}'
-- name: special_account_transfer_in_transit_amount
-  description: 05清单#18·专户划转在途金额（状态快照型）。统计值：同#5 SUM(fimamt 清分明细金额·收入金额) 直加。固化谓词：fstats='1'（划转已发）。时间轴：fdate·缴款确认日期（cohort）。形态：base
-    状态快照型。说明（05原文）：收入侧·专户段——已发未成功；近义词 划转在途金额。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(CASE WHEN special_account_income.fstats = '1' THEN special_account_income.fimamt
-        END)
-  datatype: Decimal
-  ai_context:
-    synonyms:
-    - 划转在途金额
-    instructions: 状态快照型（收入侧·专户段）：统计查询时点划转已发、未成功的收入存量；不可回溯、无同比。cohort 时间锚固定为 fdate。
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收入侧","专户划转状态存量"],"unit":"元","uid":"aem0iaj107pagcigwddqp2do"}'
-- name: special_account_success_unentered_amount
-  description: 05清单#19·专户成功未到账金额（状态快照型）。统计值：同#5 SUM(fimamt 清分明细金额·收入金额) 直加。固化谓词：fstats='9'（划转成功）AND
-    fisenter·划拨到账≠'1'（否定式，空值天然落入）。时间轴：fdate·缴款确认日期（cohort）。形态：base 状态快照型。说明（05原文）：收入侧·专户段——划转成功、到账未确认（对账差）；近义词
-    成功未到账金额。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(CASE WHEN special_account_income.fstats = '9' AND special_account_income.fisenter
-        <> '1' THEN special_account_income.fimamt END)
-  datatype: Decimal
-  ai_context:
-    synonyms:
-    - 成功未到账金额
-    instructions: 状态快照型（收入侧·专户段）：统计查询时点划转成功、到账未确认的对账差存量；不可回溯、无同比。cohort 时间锚固定为 fdate。
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"fdate","subject_path":["非税收入","收入侧","专户划转状态存量"],"unit":"元","uid":"vnd47rndzcyrgdxalcce1j7a"}'
+    data: '{"v":"1.14","derive":{"type":"filter","base":"special_account_clearing_amount","where":"fistransfer
+      = ''1'' AND fisenter = ''0'' AND fstats = ''7''"},"subject_path":["非税收入","点位·存量","划转失败金额"],"unit":"元","uid":"h1fqi5zgft6ffcbkofow7h7z"}'
 - name: treasury_incomplete_amount
-  description: 05清单#20·国库缴库未完成金额（状态快照型）。统计值：同#6 SUM(famt 缴库拆分行金额) 直加。固化谓词：fstatus·缴库状态≠'9'（未完成，否定式，空值天然落入）。时间轴：fpaydate·缴款书缴款时间（cohort）。形态：base
-    状态快照型。说明（05原文）：收入侧·国库段——划库在途/未到账；近义词 缴库未完成金额。
+  description: 国库缴库未完成金额（状态快照型·存量）：统计公式=固化谓词（缴库状态 fstatus≠'9' 未完成，含未划库与已划库未到账）收窄行集后，缴库明细金额（treasury_transfer_amount·缴库拆分行金额
+    famt）按行直接求和，famt 为行级原子金额、无需去重。与国库收入金额（treasury_income_amount，fstatus='9'）按缴库状态等值划分、两指标行集合取为空，两项相加=缴库宽表全量。到账状态
+    fenterstatus 与 fstatus 一一镜像（'9'↔'1'、'2'↔'0'），判据只取 fstatus、不设重复判据。时间锚=划库日期（ftransdate）：已划库行有值、未划库行为空，存量不可回溯，仅作归因、不作时期圈定，无同比。配套笔数=缴库拆分行条数（treasury_transfer_count·按三键
+    ftransno/frecrgncode/fsubcode 去重计数）同判据。单集统计、不联表；关联查询（收缴侧维度×缴库侧事实）金额一律用缴款书侧清分金额（paybook_clearing_amount）。
+  datatype: Decimal
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(CASE WHEN treasury_income.fstatus <> '9' THEN treasury_income.famt
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN treasury_income.fstatus != '9' THEN treasury_income.famt
         END)
-  datatype: Decimal
   ai_context:
+    instructions: 单数据集聚合，无join、无扇出、不联表。给『还在缴库途中的钱』类问题用；缴库侧单集金额=famt 粒度，与清分明细粒度 fimamt
+      不得混加。
     synonyms:
     - 缴库未完成金额
-    instructions: 状态快照型（收入侧·国库段）：统计查询时点缴库未完成（划库在途/未到账）的金额存量；不可回溯、无同比。cohort 时间锚固定为
-      fpaydate（缴款书缴款时间；缴款时间一律用 fpaydate，缴库宽表 fdate 为黑名单列）。
+    - 缴库未完成
+    - 已缴库未到账
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"fpaydate","subject_path":["非税收入","收入侧","国库缴库状态存量"],"unit":"元","uid":"amzaalllqceamaplcrjxrfw6"}'
-- name: paybook_face_amount_yoy
-  description: 05清单#7·缴款书票面金额_同比。继承#1·缴款书票面金额（统计值：SUM(ftotalamt 票面金额) 按 fpaycode 唯一码去重；固化谓词：无；时间轴：fdate·缴款确认日期）。形态：window·基准1
-    同比（时期型，00·规则6：同比只挂时期型基础指标）。同比窗口（D-WINDOW pop）：offset '1 year'（去年同期），calculation
-    percent_change（同比增长率=(当期-去年同期)/去年同期）。近义词：征收进度／收缴进度／征收同比。
+    data: '{"v":"1.14","time_dimension":"treasury_income.ftransdate","derive":{"type":"filter","base":"treasury_transfer_amount","where":"fstatus
+      != ''9''"},"subject_path":["非税收入","点位·存量","缴库未完成金额"],"unit":"元","uid":"uq8sudpj369f3i377rc0m2iw"}'
+- name: treasury_income_amount
+  description: 国库收入金额（状态快照型·存量，国库完成态=缴库完成点位）：统计公式=固化谓词（缴库状态 fstatus='9' 划库成功即缴库到账）收窄行集后，缴库明细金额（treasury_transfer_amount·缴库拆分行金额
+    famt）按行直接求和，famt 为行级原子金额、无需去重。与国库缴库未完成金额（treasury_incomplete_amount，fstatus≠'9'）按缴库状态等值划分、两指标行集合取为空。到账状态
+    fenterstatus 与 fstatus 一一镜像（'9'↔'1'），判据只取 fstatus、不设重复判据。时间锚=缴库到账日期（fenterdate，缴库资金入库到账时点，国库口径主时间轴）。同一判据两种形态：按
+    fenterdate 落区间=时期统计（本年/本期，可同比），不限区间=累计存量（快照，不可回溯）；缴款侧 fimamt 口径的时期版=国库段收入金额（treasury_segment_income_amount·经三键对齐回收缴侧取数）。单集统计、不联表、五要素同表；关联查询（收缴侧维度×缴库侧事实）金额一律用缴款书侧清分金额（paybook_clearing_amount）；全口径收入=非税收入金额（nontax_income_amount），不经本指标跨表合计（famt
+    与 fimamt 两种粒度不得混加）。
+  datatype: Decimal
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(paybook_collection_clearing.face_amt_per_book)
-  datatype: Float
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN treasury_income.fstatus = '9' THEN treasury_income.famt
+        END)
   ai_context:
+    instructions: 单数据集聚合，无join、无扇出、不联表。给『国库收入/缴库到账』类问题用；缴库侧单集金额=famt 粒度，与清分明细粒度 fimamt
+      不得混加；全口径收入用非税收入金额（nontax_income_amount）。
     synonyms:
-    - 征收进度
-    - 收缴进度
+    - 国库收入
+    - 国库资金收入
+    - 缴库到账
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"treasury_income.fenterdate","derive":{"type":"filter","base":"treasury_transfer_amount","where":"fstatus
+      = ''9''"},"subject_path":["非税收入","收入总量","国库收入金额"],"unit":"元","uid":"e9hzvsqj6ado76x4d4sxesdi"}'
+- name: paybook_paid_amount_yoy
+  description: 已缴款金额同比（时期型同比）：统计值=同比变化率——(本期基准统计值−上年同期基准统计值)÷上年同期基准统计值，由同比窗口把基准统计值按其时间锚整体位移一个同比周期（上一年同期）后计算；上年同期无数据时同比为空值NULL、不补0。基准统计值=缴款完成环节金额（paybook_paid_amount·缴款完成环节金额）：固化谓词（缴款书状态fstate='3'，即已缴款确认）收窄行集后，清分金额（paybook_clearing_amount·清分明细金额fimamt）按行直接求和，fimamt为行级原子金额、无需去重；行集=收缴清分全量（资金管理方式fbgtstyle
+    1国库/2专户/3代收全取），不分资金去向。同比锚=基准锚=缴款确认日期（fdate，缴款书缴款日期）：本期与上年同期均按fdate落各自统计区间。
+  datatype: Float
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.fstate = '3' THEN paybook_collection_clearing.fimamt
+        END)
+  ai_context:
+    instructions: 同比窗口把基准统计值沿缴款确认日期整体位移一个同比周期（上一年同期），基准与本期同判据、同去重键；窗口只做时期位移、不改行集，无join、无扇出。问『已缴款/征收进度/收缴进度同比、同比增长』类问题用；要本期或上年同期绝对金额用基准指标（paybook_paid_amount·缴款完成环节金额），与执收到账金额同比（paybook_received_amount_yoy·缴款金额到账环节金额同比）锚点不同即口径不同。删除基准指标时同步删除本同比。
+    synonyms:
+    - 征收进度同比
     - 征收同比
-    instructions: 同比=基准指标#1缴款书票面金额的window同比（pop，offset '1 year'，percent_change）。基准口径随基准固化、不得换：去重键fpaycode，时间锚fdate（缴款确认日期），同比锚=基准锚。查询须按metric_time分组（任意粒度）；同比增长率在查询种群内取去年同期基准值，时间范围需覆盖当期与去年同期；去年同期缺失（无数据或不在种群内）时同比为空（语义NULL保留）。
+    - 收缴进度同比
+    - 已收缴同比
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","window":{"base":"paybook_face_amount","type":"pop","offset":"1
-      year","calculation":"percent_change"},"time_dimension":"fdate","subject_path":["非税收入","收缴侧","缴款书票面同比"],"unit":"%","uid":"a234t44mrgwnw8vdf6iicpgf"}'
-- name: received_amount_full_yoy
-  description: 05清单#8·执收到账金额（全口径）_同比。继承#4·执收到账金额（全口径）（统计值：SUM(famt 明细金额) 按 (fpaycode,fid)
-    去重；固化谓词：fisreceived·资金是否到账='1'；时间轴：freceiveddate·缴款到账日期（收缴口径））。形态：window·基准4 同比（时期型，00·规则6：同比只挂时期型基础指标）。同比窗口（D-WINDOW
-    pop）：offset '1 year'（去年同期），calculation percent_change（同比增长率=(当期-去年同期)/去年同期）。近义词：征收收入同比／执收收入同比／收缴收入同比。
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.fdate","window":{"base":"paybook_paid_amount","type":"pop","offset":"1
+      year","calculation":"percent_change"},"subject_path":["非税收入","同比","已缴款金额同比"],"unit":"%","uid":"llvkxfaha7t1p39u09mui5np"}'
+- name: paybook_received_amount_yoy
+  description: 执收到账金额（全口径）同比（时期型同比）：统计值=同比变化率——(本期基准统计值−上年同期基准统计值)÷上年同期基准统计值，由同比窗口把基准统计值按其时间锚整体位移一个同比周期（上一年同期）后计算；上年同期无数据时同比为空值NULL、不补0。基准统计值=缴款金额到账环节金额（paybook_received_amount·缴款金额到账环节金额）：固化谓词（缴款书状态fstate='3'已缴款确认，且缴款资金已到账fisreceived=1，数值比较、禁写字符串比较）收窄行集后，清分金额（paybook_clearing_amount·清分明细金额fimamt）按行直接求和，fimamt为行级原子金额、无需去重；行集=收缴清分全量，不分资金去向。同比锚=基准锚=缴款到账日期（freceiveddate，收缴口径银行到账、到账即记账）：本期与上年同期均按freceiveddate落各自统计区间。
+  datatype: Float
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(paybook_collection_clearing.item_amt_on_receipt_dedup)
-  datatype: Float
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.fstate = '3' AND paybook_collection_clearing.fisreceived
+        = 1 THEN paybook_collection_clearing.fimamt END)
   ai_context:
+    instructions: 同比窗口把基准统计值沿缴款到账日期整体位移一个同比周期（上一年同期），基准与本期同判据、同去重键；窗口只做时期位移、不改行集，无join、无扇出。问『收缴收入/执收收入/征收收入/缴款到账同比』类问题用（收缴口径、划拨前）；与全口径收入同比（nontax_income_amount_yoy·非税收入金额同比）口径不同径、不得互答。删除基准指标时同步删除本同比。
     synonyms:
-    - 征收收入同比
-    - 执收收入同比
     - 收缴收入同比
-    instructions: 同比=基准指标#4执收到账金额（全口径）的window同比（pop，offset '1 year'，percent_change）。基准口径随基准固化、不得换：去重键(fpaycode,fid)，固化谓词fisreceived='1'，时间锚freceiveddate（缴款到账日期·收缴口径），同比锚=基准锚。查询须按metric_time分组（任意粒度）；同比增长率在查询种群内取去年同期基准值，时间范围需覆盖当期与去年同期；去年同期缺失时同比为空（语义NULL保留）。
+    - 执收收入同比
+    - 征收收入同比
+    - 缴款到账同比
+    - 收缴到账同比
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","window":{"base":"received_amount_full","type":"pop","offset":"1
-      year","calculation":"percent_change"},"time_dimension":"freceiveddate","subject_path":["非税收入","收缴侧","执收到账同比"],"unit":"%","uid":"vygfcj9ni5ag1x0dcivm8j50"}'
-- name: special_account_income_amount_yoy
-  description: 05清单#9·专户代收收入金额_同比。继承#5·专户代收收入金额（统计值：SUM(fimamt 清分明细金额·收入金额) 直加；固化谓词：fisenter·划拨到账='1'（随基准#5按05新原文固化）；时间轴：fenterdate·划拨到账日期（专户代收口径）；行段
-    fbgtstyle IN ('2','3') AND fisclear='1' 已固化在数据集来源内）。形态：window·基准5 同比（时期型，00·规则6：同比只挂时期型基础指标）。同比窗口（D-WINDOW
-    pop）：offset '1 year'（去年同期），calculation percent_change（同比增长率=(当期-去年同期)/去年同期）。近义词：专户收入同比／代收收入同比／专户资金收入同比／代收资金收入同比。
+    data: '{"v":"1.14","time_dimension":"paybook_collection_clearing.freceiveddate","window":{"base":"paybook_received_amount","type":"pop","offset":"1
+      year","calculation":"percent_change"},"subject_path":["非税收入","同比","执收到账金额同比"],"unit":"%","uid":"fo4eaxmcmsb7ycefy9q3iabq"}'
+- name: special_account_transferred_amount_yoy
+  description: 已划拨金额同比（时期型同比）：统计值=同比变化率——(本期基准统计值−上年同期基准统计值)÷上年同期基准统计值，由同比窗口把基准统计值按其时间锚整体位移一个同比周期（上一年同期）后计算；上年同期无数据时同比为空值NULL、不补0。基准统计值=划拨环节金额（special_account_transferred_amount·划拨环节金额）：行段=数据集二·专户代收收入（资金管理方式fbgtstyle∈('2','3')专户/代收且已清分fisclear=1，固化在数据集来源内），固化谓词（已划转fistransfer='1'，且划拨状态fstats='9'划拨成功）收窄行集后，专户代收清分金额（special_account_clearing_amount·数据集二行段内fimamt）按行直接求和，fimamt为行级原子金额、无需去重；不含国库段（国库资金走缴库环节）。同比锚=基准锚=划转日期（special_account_income.ftransdate，划拨时点、划拨状态'9'行全部有值）：本期与上年同期均按ftransdate落各自统计区间。
+  datatype: Float
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(special_account_income.fimamt)
-  datatype: Float
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN special_account_income.fistransfer = '1' AND special_account_income.fstats
+        = '9' THEN special_account_income.fimamt END)
   ai_context:
+    instructions: 同比窗口把基准统计值沿划转日期整体位移一个同比周期（上一年同期），基准与本期同判据、同去重键；窗口只做时期位移、不改行集，无join、无扇出。问『已划拨/已划转/划拨完成同比』类问题用；仅专户/代收段，国库资金走缴库环节用已缴库金额同比（treasury_paid_amount_yoy·缴库划库环节金额同比）；判已划拨只用fistransfer、不得用fbgtstyle反推。删除基准指标时同步删除本同比。
     synonyms:
+    - 已划拨同比
+    - 已划转同比
+    - 划拨完成同比
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"special_account_income.ftransdate","window":{"base":"special_account_transferred_amount","type":"pop","offset":"1
+      year","calculation":"percent_change"},"subject_path":["非税收入","同比","已划拨金额同比"],"unit":"%","uid":"jv4k1jr9a3jjrsvdq613sjys"}'
+- name: treasury_paid_amount_yoy
+  description: 已缴库金额同比（时期型同比）：统计值=同比变化率——(本期基准统计值−上年同期基准统计值)÷上年同期基准统计值，由同比窗口把基准统计值按其时间锚整体位移一个同比周期（上一年同期）后计算；上年同期无数据时同比为空值NULL、不补0。基准统计值=缴库划库环节金额（treasury_paid_amount·缴库划库环节金额）：固化谓词（缴库状态fstatus='9'，即划库成功到账；到账状态fenterstatus与fstatus一一镜像，判据只取fstatus、不设重复判据）收窄行集后，缴库明细金额（treasury_transfer_amount·缴库拆分行金额famt）按行直接求和，famt为行级原子金额、无需去重；行集=缴库宽表全量，单集统计、不联表。同比锚=基准锚=划库日期（treasury_income.ftransdate，缴库宽表划库过程时间、划库成功行全部有值）：本期与上年同期均按ftransdate落各自统计区间。
+  datatype: Float
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN treasury_income.fstatus = '9' THEN treasury_income.famt
+        END)
+  ai_context:
+    instructions: 同比窗口把基准统计值沿划库日期整体位移一个同比周期（上一年同期），基准与本期同判据、同去重键；窗口只做时期位移、不改行集，无join、无扇出、不联表。问『已缴库/已划库同比』类问题用；本同比为缴库宽表famt粒度，与国库收入金额同比（treasury_income_amount_yoy·国库收入金额同比，缴款侧fimamt口径）粒度不同、不得混加。删除基准指标时同步删除本同比。
+    synonyms:
+    - 已缴库同比
+    - 已划库同比
+  custom_extensions:
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"treasury_income.ftransdate","window":{"base":"treasury_paid_amount","type":"pop","offset":"1
+      year","calculation":"percent_change"},"subject_path":["非税收入","同比","已缴库金额同比"],"unit":"%","uid":"nvpvtwwvmpfrpqptpidbfb1u"}'
+- name: special_account_income_amount_yoy
+  description: 专户代收收入金额同比（时期型同比）：统计值=同比变化率——(本期基准统计值−上年同期基准统计值)÷上年同期基准统计值，由同比窗口把基准统计值按其时间锚整体位移一个同比周期（上一年同期）后计算；上年同期无数据时同比为空值NULL、不补0。基准统计值=专户代收收入金额（special_account_income_amount·专户代收收入金额）——基准为完成态指标（同一判据：按锚落统计区间即时期统计、不限区间即累计存量），同比按同判据、以划拨到账日期落统计区间的时期形态承载：行段=数据集二·专户代收收入（资金管理方式fbgtstyle∈('2','3')专户/代收且已清分fisclear=1，固化在数据集来源内），固化谓词（已划转fistransfer='1'且划拨到账fisenter='1'）收窄行集后，专户代收清分金额（special_account_clearing_amount·数据集二行段内fimamt）按行直接求和，fimamt为行级原子金额、无需去重。同比锚=基准锚=划拨到账日期（special_account_income.fenterdate，专户代收口径到账即记账、收入主时间轴）：本期与上年同期均按fenterdate落各自统计区间。
+  datatype: Float
+  expression:
+    dialects:
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN special_account_income.fistransfer = '1' AND special_account_income.fisenter
+        = '1' THEN special_account_income.fimamt END)
+  ai_context:
+    instructions: 同比窗口把基准统计值沿划拨到账日期整体位移一个同比周期（上一年同期）：基准为完成态指标，同比按同判据、以划拨到账日期落统计区间的时期形态承载；窗口只做时期位移、不改行集，无join、无扇出。问『专户收入/代收收入/划拨到账同比』类问题用；不含国库段（国库侧用国库收入金额同比（treasury_income_amount_yoy·国库收入金额同比））。删除基准指标时同步删除本同比。
+    synonyms:
+    - 划拨到账同比
     - 专户收入同比
     - 代收收入同比
     - 专户资金收入同比
     - 代收资金收入同比
-    instructions: 同比=基准指标#5专户代收收入金额的window同比（pop，offset '1 year'，percent_change）。基准口径随基准固化、不得换：度量fimamt行级直加，行段fbgtstyle
-      IN ('2','3') AND fisclear='1'，时间锚fenterdate（划拨到账日期·专户代收口径），同比锚=基准锚。查询须按metric_time分组（任意粒度）；同比增长率在查询种群内取去年同期基准值，时间范围需覆盖当期与去年同期；去年同期缺失时同比为空（语义NULL保留）。
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","window":{"base":"special_account_income_amount","type":"pop","offset":"1
-      year","calculation":"percent_change"},"time_dimension":"fenterdate","subject_path":["非税收入","收入侧","专户代收同比"],"unit":"%","uid":"fa3wzscb7gea621xd0np1jmm"}'
+    data: '{"v":"1.14","time_dimension":"special_account_income.fenterdate","window":{"base":"special_account_income_amount","type":"pop","offset":"1
+      year","calculation":"percent_change"},"subject_path":["非税收入","同比","专户代收收入金额同比"],"unit":"%","uid":"pbhrl835rtgodhb4m70gki02"}'
 - name: treasury_income_amount_yoy
-  description: 05清单#10·国库收入金额_同比。继承#6·国库收入金额（统计值：SUM(famt 缴库拆分行金额) 直加；固化谓词：fenterstatus·到账状态='1'（随基准#6按05新原文固化）；时间轴：fenterdate·缴库到账日期（国库口径））。形态：window·基准6
-    同比（时期型，00·规则6：同比只挂时期型基础指标）。同比窗口（D-WINDOW pop）：offset '1 year'（去年同期），calculation
-    percent_change（同比增长率=(当期-去年同期)/去年同期）。近义词：国库收入同比／国库资金收入同比。
+  description: 国库收入金额同比（时期型同比）：统计值=同比变化率——(本期基准统计值−上年同期基准统计值)÷上年同期基准统计值，由同比窗口把基准统计值按其时间锚整体位移一个同比周期（上一年同期）后计算；上年同期无数据时同比为空值NULL、不补0。基准统计值=国库收入金额（treasury_income_amount·国库收入金额，完成态指标）的时期版——同判据按缴库到账日期落统计区间、金额取缴款侧口径，承载指标=国库段收入金额（treasury_segment_income_amount·国库段收入金额）：固化谓词（缴款书宽表国库行：资金管理方式fbgtstyle='1'且缴库凭证号ftreasuryno非空，且经三键对齐关联的国库收入侧行缴库状态fstatus='9'划库成功到账——先在国库收入侧过滤到账、后回收缴清分行取数）收窄行集后，清分金额（paybook_clearing_amount·缴款侧清分明细金额fimamt）按行直接求和，fimamt为行级原子金额、无需去重，金额一律用缴款侧fimamt、不用缴库侧famt。同比锚=基准锚=缴库到账日期（treasury_income.fenterdate，缴库资金入库到账时点、组级锚：缴款书宽表国库行的到账日期恒为空，同一对齐组各行锚同一到账日期）：本期与上年同期均按fenterdate落各自统计区间。
+  datatype: Float
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: SUM(treasury_income.famt)
-  datatype: Float
+    - dialect: CLICKHOUSE
+      expression: SUM(CASE WHEN paybook_collection_clearing.fbgtstyle = '1' AND paybook_collection_clearing.ftreasuryno
+        != '' AND treasury_income.fstatus = '9' THEN paybook_collection_clearing.fimamt
+        END)
   ai_context:
+    instructions: 同比窗口把基准统计值沿缴库到账日期整体位移一个同比周期（上一年同期）；基准经三键对齐关系（many_to_one）逐行关联国库收入侧、金额不扇出，金额一律用收缴清分侧fimamt，分组维度用收缴侧字段（收入区划/收入单位/项目/科目/收入资金性质等）。问『国库收入/缴库到账同比』类问题用；与已缴库金额同比（treasury_paid_amount_yoy·缴库划库环节金额同比，缴库宽表famt粒度）粒度不同、不得混加。删除基准指标（treasury_segment_income_amount·国库段收入金额）时同步删除本同比。
     synonyms:
+    - 缴库到账同比
     - 国库收入同比
     - 国库资金收入同比
-    instructions: 同比=基准指标#6国库收入金额的window同比（pop，offset '1 year'，percent_change）。基准口径随基准固化、不得换：度量famt缴库拆分行粒度行级直加（与fimamt清分明细粒度不得混加），时间锚fenterdate（缴库到账日期·国库口径），同比锚=基准锚。查询须按metric_time分组（任意粒度）；同比增长率在查询种群内取去年同期基准值，时间范围需覆盖当期与去年同期；去年同期缺失时同比为空（语义NULL保留）。
   custom_extensions:
   - vendor_name: DATUS
-    data: '{"v":"1.14","window":{"base":"treasury_income_amount","type":"pop","offset":"1
-      year","calculation":"percent_change"},"time_dimension":"fenterdate","subject_path":["非税收入","收入侧","国库收入同比"],"unit":"%","uid":"x28v237r5kw4n73dbxbwqwgl"}'
-- name: treasury_income_detail_amount
-  description: 05清单#21 国库段成员指标·国库收入（收缴明细口径）。统计值：先在数据集三过滤组级到账（fenterstatus·到账状态='1'），经三键对齐（many_to_one）回数据集一取国库行段（fbgtstyle='1'）明细行
-    fimamt，SUM 直加。时间锚：fenterdate·缴库到账日期（国库段=组级，锚定数据集三）。形态：base 成员指标（05#21 非税收入金额 compose
-    的国库段）。总额不含宽表外孤儿组（d3 有、d1 无对应三键组的缴库行）；孤儿对账式：本指标总额＋孤儿=SUM(d3.famt) 完整口径。
+    data: '{"v":"1.14","time_dimension":"treasury_income.fenterdate","window":{"base":"treasury_segment_income_amount","type":"pop","offset":"1
+      year","calculation":"percent_change"},"subject_path":["非税收入","同比","国库收入金额同比"],"unit":"%","uid":"qdz8ybwofjmy3lskue8p2gu9"}'
+- name: nontax_income_amount_yoy
+  description: 非税收入金额同比（时期型同比）：统计值=同比变化率——(本期基准统计值−上年同期基准统计值)÷上年同期基准统计值，由同比窗口把基准统计值按其时间锚整体位移一个同比周期（上一年同期）后计算；上年同期无数据时同比为空值NULL、不补0。基准统计值=全口径收入金额（nontax_income_amount·全口径收入金额）：清分后资金去向二选一、两段相加——专户/代收段=专户代收收入金额（special_account_income_amount·专户代收收入金额：已划转fistransfer='1'且划拨到账fisenter='1'，锚划拨到账日期）；国库段=国库段收入金额（treasury_segment_income_amount·国库段收入金额：缴款书宽表国库行fbgtstyle='1'且缴库凭证号ftreasuryno非空、经三键对齐关联缴库状态fstatus='9'到账，锚缴库到账日期）；两段均为缴款书宽表清分明细金额（fimamt）按行直接求和（行级原子、无需去重）后相加，缴库侧缴库拆分行金额（famt）不进合计。同比锚=基准锚=到账日期（各表：专户/代收段=划拨到账日期special_account_income.fenterdate、国库段=缴库到账日期treasury_income.fenterdate，经收入到账时间轴一致性边合流为同一根到账时间轴，主锚取special_account_income.fenterdate、国库段沿该边映射到账）：同比窗口沿该轴把两段整体位移一个同比周期（上一年同期）。
+  datatype: Float
   expression:
     dialects:
-    - dialect: ANSI_SQL
-      expression: COALESCE(SUM(CASE WHEN paybook_collection_clearing.fbgtstyle = '1'
-        AND treasury_income.fenterstatus = '1' THEN paybook_collection_clearing.fimamt
-        END), 0)
-  datatype: Decimal
+    - dialect: CLICKHOUSE
+      expression: coalesce(SUM(CASE WHEN special_account_income.fistransfer = '1'
+        AND special_account_income.fisenter = '1' THEN special_account_income.fimamt
+        END), 0) + coalesce(SUM(CASE WHEN paybook_collection_clearing.fbgtstyle =
+        '1' AND paybook_collection_clearing.ftreasuryno != '' AND treasury_income.fstatus
+        = '9' THEN paybook_collection_clearing.fimamt END), 0)
   ai_context:
-    synonyms:
-    - 国库收入·收缴明细口径
-    - 国库段收入明细
-    - 收缴明细口径国库收入
-    instructions: 05#21 非税收入金额的国库段成员指标（收缴明细口径，handbook/04 下沉形态第2条）。谓词与度量：先过滤数据集三组级到账（fenterstatus='1'，经
-      many_to_one 边逐行携带到收缴清分行），后回取数据集一国库行段（fbgtstyle='1'）明细 fimamt 行级直加；金额一律用收缴侧 fimamt，不使用缴库侧
-      famt。时间锚（metric 级 time_dimension）=treasury_income.fenterdate 缴库到账（组级），按时间分桶必须落在数据集三
-      fenterdate；fenterdate 为空串的行是缴库未到账行，模型已用 nullIf 归 NULL，落入引擎哨兵组不落真实日期窗口。总额不含宽表外孤儿组（d3
-      有、d1 无对应三键组的缴库行），孤儿对账式：本指标总额＋孤儿=SUM(d3.famt) 完整口径。专户/代收行（fbgtstyle 2/3）ftreasuryno
-      全空、关联不到国库行，天然不计入。
-  custom_extensions:
-  - vendor_name: DATUS
-    data: '{"v":"1.14","time_dimension":"treasury_income.fenterdate","subject_path":["非税收入","收入侧","国库收入明细"],"unit":"元","uid":"lpu76qqsa00dxfb1gxrtf9wv"}'
-- ai_context:
-    instructions: 两段统一 fimamt 行级直加（handbook/04 下沉形态）：专户段=SUM(fimamt) WHERE fisenter='1'，锚
-      special_account_income.fenterdate 划拨到账；国库段=fimamt 明细直加（fenterstatus 谓词经 many_to_one
-      自数据集三组级过滤后回取数据集一国库行段），锚 treasury_income.fenterdate 缴库到账（组级）。守恒：任一分组＝专户段＋国库段合计（组内Σfimamt=famt）。总额不含宽表外孤儿组，孤儿对账式：本指标总额＋孤儿=SUM(d3.famt)
-      完整口径。时间轴：专户段按 d2.fenterdate 分桶、国库段按 d3.fenterdate 分桶（两段各自到账锚；fenterdate 同名异位、不作业务配对列）。
-    synonyms:
-    - 非税收入
-    - 收入金额
-    - 收入总额
-  custom_extensions:
-  - data: '{"v":"1.14","derive":{"type":"compose","expr":"special_account_income_amount
-      + treasury_income_detail_amount","fill":0},"subject_path":["非税收入","收入侧","非税收入合计"],"unit":"元","uid":"acjslpi237ra4wkirc49h8qp"}'
-    vendor_name: DATUS
-  datatype: Decimal
-  description: 05清单#21·非税收入金额。统计值：专户段 SUM(fimamt 清分明细金额·收入金额) WHERE fisenter·划拨到账='1'
-    ＋ 国库段先在数据集三过滤（fenterstatus·到账状态='1'＋fenterdate·缴库到账时间窗）经三键定位（many_to_one）回数据集一取国库行段（fbgtstyle='1'）明细
-    SUM(fimamt)，两段统一 fimamt 行级直加（compose 承载）。固化谓词：专户段 fisenter='1'；国库段 fenterstatus='1'（数据集三，组级，经
-    many_to_one）。时间轴：fenterdate·到账日期（专户=划拨到账／国库=缴库到账·组级）。形态：plain·两段统一 fimamt 行级直加。近义词：非税收入／收入金额／收入总额。国库段=fimamt
-    明细直加（fenterstatus 谓词经 many_to_one），总额不含宽表外孤儿组，孤儿对账式：本指标总额＋孤儿=SUM(d3.famt) 完整口径。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: COALESCE(SUM(CASE WHEN special_account_income.fisenter = '1' THEN
-        special_account_income.fimamt END), 0) + COALESCE(COALESCE(SUM(CASE WHEN paybook_collection_clearing.fbgtstyle
-        = '1' AND treasury_income.fenterstatus = '1' THEN paybook_collection_clearing.fimamt
-        END), 0), 0)
-  name: nontax_income_amount
-- ai_context:
-    instructions: 同比=基准指标#21非税收入金额的window同比（pop，offset '1 year'，percent_change）。基准口径随基准固化、不得换：两段统一
-      fimamt 行级直加，专户段锚 special_account_income.fenterdate、国库段锚 treasury_income.fenterdate（缴库到账·组级），同比锚=基准锚（各段各自到账锚）。查询须按metric_time分组（任意粒度）；同比增长率在查询种群内取去年同期基准值，时间范围需覆盖当期与去年同期；去年同期缺失时同比为空（语义NULL保留）。
+    instructions: 同比窗口把基准统计值（两段compose）沿同一根收入到账时间轴整体位移一个同比周期（上一年同期）：两段各锚各的到账日期，经收入到账时间轴一致性边（income_amount_enterdate_axis）合流（主锚special_account_income.fenterdate，国库段沿边映射），永不逐行join、金额不扇出。问『收入/非税收入/收入总额/全口径收入同比』类问题用（『收入』未加限定词默认本口径）；与执收到账金额同比（paybook_received_amount_yoy·缴款金额到账环节金额同比，收缴口径）口径不同径。删除基准指标（nontax_income_amount·全口径收入金额）时同步删除本同比，两者同删时同步删除income_amount_enterdate_axis边。
     synonyms:
     - 收入同比
     - 非税收入同比
     - 收入总额同比
+    - 全口径收入同比
   custom_extensions:
-  - data: '{"v":"1.14","window":{"base":"nontax_income_amount","type":"pop","offset":"1
-      year","calculation":"percent_change"},"time_dimension":"fenterdate","subject_path":["非税收入","收入侧","非税收入同比"],"unit":"%","uid":"h5o0gcga9q7zuwphs30f1n8f"}'
-    vendor_name: DATUS
-  datatype: Float
-  description: 05清单#22·非税收入金额_同比。继承#21·非税收入金额（两段统一 fimamt 行级直加：专户段 fisenter='1' 锚
-    special_account_income.fenterdate 划拨到账；国库段 fenterstatus='1' 经 many_to_one 锚 treasury_income.fenterdate
-    缴库到账·组级）。形态：window·基准21 同比（时期型）。同比窗口（D-WINDOW pop）：offset '1 year'（去年同期），calculation
-    percent_change（同比增长率=(当期-去年同期)/去年同期）。近义词：收入同比／非税收入同比／收入总额同比。
-  expression:
-    dialects:
-    - dialect: ANSI_SQL
-      expression: COALESCE(SUM(CASE WHEN special_account_income.fisenter = '1' THEN
-        special_account_income.fimamt END), 0) + COALESCE(COALESCE(SUM(CASE WHEN paybook_collection_clearing.fbgtstyle
-        = '1' AND treasury_income.fenterstatus = '1' THEN paybook_collection_clearing.fimamt
-        END), 0), 0)
-  name: nontax_income_amount_yoy
+  - vendor_name: DATUS
+    data: '{"v":"1.14","time_dimension":"special_account_income.fenterdate","window":{"base":"nontax_income_amount","type":"pop","offset":"1
+      year","calculation":"percent_change"},"subject_path":["非税收入","同比","非税收入金额同比"],"unit":"%","uid":"pmu2nvpyfj835zh099yhnnwr"}'

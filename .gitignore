@@ -85,3 +85,4 @@ build/
 /build_scripts/cache/
 # Local `pip install --target` output / plugin build artifacts at the repo root.
 /plugins/
+/exports

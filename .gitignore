@@ -86,3 +86,6 @@ build/
 # Local `pip install --target` output / plugin build artifacts at the repo root.
 /plugins/
 /exports
+/dashboards
+# 本地补丁的聊天组件包副本（官方 @datus/web-chatbot + 私有补丁，不进版本库）
+node_modules/
